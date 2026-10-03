@@ -18,7 +18,7 @@
         }
 
         div.unshown {
-            display: none;
+            display: none !important;
         }
 
         .nav-rail {
@@ -109,10 +109,111 @@
             color: rgba(0, 35, 75, 0.95);
         }
 
+        .chat-main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
         .chat-content {
             flex: 1;
             padding: 20px;
             overflow-y: auto;
+        }
+
+        .about-main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .about-content {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .about-card {
+            background: rgba(255, 255, 255, 0.58);
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+            padding: 20px;
+            color: rgba(0, 0, 0, 0.82);
+        }
+
+        .about-hero {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 12px;
+        }
+
+        .about-hero img {
+            width: 72px;
+            height: 72px;
+            object-fit: contain;
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.3);
+            padding: 8px;
+        }
+
+        .about-card h2,
+        .about-card h3 {
+            margin: 0 0 8px;
+            font-weight: 600;
+            color: rgba(0, 27, 60, 0.95);
+        }
+
+        .about-version {
+            font-size: 13px;
+            color: rgba(0, 0, 0, 0.62);
+        }
+
+        .about-card p,
+        .about-card li {
+            font-size: 13px;
+            line-height: 1.75;
+            margin: 0;
+            color: rgba(0, 0, 0, 0.78);
+        }
+
+        .about-card ul {
+            margin: 12px 0 0;
+            padding-left: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .about-stat-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        .about-stat {
+            background: rgba(0, 120, 215, 0.08);
+            border: 1px solid rgba(0, 120, 215, 0.14);
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .about-stat span {
+            font-size: 11px;
+            color: rgba(0, 0, 0, 0.56);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        .about-stat strong {
+            font-size: 15px;
+            color: rgba(0, 35, 75, 0.95);
         }
 
         .input-area {
@@ -198,7 +299,10 @@
     </div>
 
     <div class="detail-view">
-        <div class="unselected-main active">
+        <div class="unselected-main" id="detail-background" style="flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;">
             <img src="assets/images/TouchFish.png" alt="TouchFish Logo">
         </div>
         <div class="chat-main unshown">
@@ -215,21 +319,77 @@
                     <button class="tfur-button primary" data-i18n="chat.send">发送</button>
                 </div>
             </div>
+        </div>
+        <div class="about-main unshown">
             <div class="view-header" style="background: rgba(255,255,255,0.3)">
-                <span id="current-chat-title" data-i18n="chat.unselected">未选择聊天</span>
+                <span id="current-about-title" data-i18n="chat.info">关于</span>
             </div>
-            <div class="chat-content">
+            <div id="about-content" class="about-content"></div>
+        </div>
+    </div>
+
+    <template id="about-template-version">
+        <div class="about-card">
+            <div class="about-hero">
+                <img src="assets/images/TouchFish.png" alt="TouchFish Logo">
+                <div>
+                    <h2 data-about-app-name></h2>
+                    <div class="about-version">Version <span data-about-version></span></div>
+                </div>
             </div>
-            <div class="input-area">
-                <textarea class="tfur-input"
-                    style="width: 100%; height: 80px; resize: none; border: none; background: transparent;"
-                    data-i18n-placeholder="chat.inputPlaceholder" placeholder="输入消息..."></textarea>
-                <div style="text-align: right; margin-top: 10px;">
-                    <button class="tfur-button primary" data-i18n="chat.send">发送</button>
+            <p>TouchFish UI Remake 2 是为 TouchFish v5 设计的桌面端界面重制方案，采用现代化 UI 设计，聚焦清晰布局、安全通信和现代化聊天体验。</p>
+            <div class="about-stat-grid">
+                <div class="about-stat">
+                    <span>Project</span>
+                    <strong>TouchFish UI Remake 2</strong>
+                </div>
+                <div class="about-stat">
+                    <span>License</span>
+                    <strong>AGPL-3.0</strong>
+                </div>
+                <div class="about-stat">
+                    <span>Runtime</span>
+                    <strong>Electron</strong>
                 </div>
             </div>
         </div>
-    </div>
+    </template>
+    <template id="about-template-license">
+        <style>
+                .out-link {
+                    color: var(--tfur-blue);
+                    text-decoration: underline;
+                    cursor: pointer;
+                }
+
+                .out-link:hover {
+                    color: var(--tfur-blue);
+                    text-decoration: none;
+                }
+        </style>
+        <div class="about-card">
+            <h3>许可协议</h3>
+            <p>本项目采用 AGPL-3.0 开源协议发布。使用、修改或者分发本软件时，需遵守相应条款，并保留原始版权声明。</p>
+            <p style="margin-top: 12px;">GNU Affero General Public License 是一份面向网络服务场景的自由软件许可证，确保对修改后的源码仍然保持公开，并要求在公开服务器上提供相应源码。</p>
+            <ul>
+                <li><span class="copyleft">&copy;</span> Piaoztsdy</li>
+                <li>协议：GNU Affero General Public License v3.0</li>
+                <li>源码仓库：GitHub: <span class="out-link" data-url="https://github.com/touchfish-devs/TouchFish-UI-Remake-2">touchfish-devs/TouchFish-UI-Remake-2</span></li>
+            </ul>
+        </div>
+    </template>
+    <template id="about-template-credits">
+        <div class="about-card">
+            <h3>鸣谢</h3>
+            <p>感谢 TouchFish v5 原始项目与社区成员的持续开发与测试支持，本界面重制版在保留生态兼容性的同时，持续提升现代交互体验。</p>
+            <ul>
+                <li>背景图片来源：Bavo Studio / Getty Images</li>
+                <li>字体：霞鹜文楷（OFL-1.1）</li>
+                <li>图标：Fluent UI SVG Icons</li>
+                <li>项目主页：TouchFish UI Remake 2</li>
+            </ul>
+        </div>
+    </template>
 
     <script type="module" src="renderer.js"></script>
 </body>

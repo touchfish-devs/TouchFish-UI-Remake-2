@@ -18,7 +18,7 @@ html.lang-zh-CN [data-i18n] {
 
 html.lang-en body, 
 html.lang-en [data-i18n] {
-    font-family: 'Segoe UI Light', "Helvetica Neue", Tahoma, Geneva, Verdana, sans-serif !important;
+    font-family: 'Segoe UI Light', 'Microsoft YaHei UI Light', "Helvetica Neue", Tahoma, Geneva, Verdana, sans-serif !important;
 }
 
 ::-webkit-scrollbar {
@@ -138,7 +138,7 @@ button,
     color: #000;
     transition: all 0.1s;
     outline: none;
-    font-family: 'Segoe UI Light', Tahoma, Geneva, Verdana, sans-serif;
+    font-family: 'Segoe UI Light', 'Microsoft YaHei UI Light', Tahoma, Geneva, Verdana, sans-serif;
 }
 
 button:hover,
@@ -378,4 +378,10 @@ input[type="password"]:focus,
 
 .input-wrapper:focus-within .tfur-input {
     border-bottom-color: var(--tfur-blue);
+}
+
+.copyleft {
+    display: inline-block;
+    transform: rotate(180deg);
+    font-family: "Segoe UI Light", sans-serif;
 }

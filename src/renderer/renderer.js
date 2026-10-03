@@ -631,6 +631,22 @@ const SIDEBAR_ABOUT = [
  * @param {string} activeId - 当前被点击的元素ID
  */
 async function setActiveNav(activeId) {
+    const aboutMain = document.querySelector('.about-main');
+    const chatMain = document.querySelector('.chat-main');
+    const unselectedMain = document.querySelector('.unselected-main');
+    const detailBackground = document.getElementById('detail-background');
+    if (detailBackground) {
+        detailBackground.classList.add('unshown');
+    }
+
+    const isInfoNav = activeId === 'nav-info';
+    if (aboutMain) aboutMain.classList.toggle('unshown', !isInfoNav);
+    if (chatMain) chatMain.classList.toggle('unshown', isInfoNav);
+    if (unselectedMain) {
+        if (isInfoNav) unselectedMain.classList.add('unshown');
+        else if (chatMain && chatMain.classList.contains('unshown')) unselectedMain.classList.remove('unshown');
+    }
+
     const updates = NAV_ITEMS.map(async (item) => {
         const el = document.getElementById(item.id);
         const sidebarEl = document.getElementById(item.sidebar);
@@ -671,34 +687,77 @@ function setActiveSidebar(activeId, allIds) {
 }
 
 /**
- * chat.html
+ * 关于页内容渲染
  */
+const ABOUT_TEMPLATES = {
+    'info-side-ver': 'about-template-version',
+    'info-side-license': 'about-template-license',
+    'info-side-credits': 'about-template-credits',
+};
+
+async function renderAboutPanel(activeId) {
+    const contentEl = document.getElementById('about-content');
+    const titleEl = document.getElementById('current-about-title');
+    if (!contentEl || !titleEl) return;
+
+    const activeEl = document.getElementById(activeId);
+    const label = activeEl?.textContent?.trim() || '关于';
+    titleEl.textContent = label;
+    setActiveSidebar(activeId, SIDEBAR_ABOUT);
+
+    const templateId = ABOUT_TEMPLATES[activeId] || ABOUT_TEMPLATES['info-side-ver'];
+    const template = document.getElementById(templateId);
+    if (!(template instanceof HTMLTemplateElement)) {
+        console.error(`关于页模板未找到: ${templateId}`);
+        return;
+    }
+
+    const content = template.content.cloneNode(true);
+    const appName = content.querySelector('[data-about-app-name]');
+    if (appName) appName.textContent = t('app.name');
+    const appVersion = content.querySelector('[data-about-version]');
+    if (appVersion) appVersion.textContent = await getAppVer() || 'unknown';
+    contentEl.replaceChildren(content);
+}
+
 async function initChat() {
     // TODO: 发版前删除
-    await UI.uialert(t('chat.notDoneTitle'), t('chat.notDoneMsg'));
+    //await UI.uialert(t('chat.notDoneTitle'), t('chat.notDoneMsg'));
     document.getElementById("nav-settings").innerHTML = await UI.getIcon("settings", 24);
+
+    document.getElementById('about-content')?.addEventListener('click', (event) => {
+        if (!(event.target instanceof Element)) return;
+        const outLink = event.target.closest('.out-link');
+        if (!outLink) return;
+        UI.aalert(outLink.dataset.url);
+    });
 
     const initPromises = NAV_ITEMS.map(async (item) => {
         const el = document.getElementById(item.id);
         if (!el) return;
         el.innerHTML = await UI.getIcon(item.icon, 24, "regular");
 
-        bindClick(item.id, () => setActiveNav(item.id));
+        bindClick(item.id, async () => {
+            await setActiveNav(item.id);
+            if (item.id === 'nav-info') {
+                await renderAboutPanel('info-side-ver');
+            }
+        });
     });
 
-    // About Sidebar
     const aboutPromises = SIDEBAR_ABOUT.map(async (id) => {
         const el = document.getElementById(id);
         if (!el) return;
 
-        bindClick(id, () => setActiveSidebar(id, SIDEBAR_ABOUT));
+        bindClick(id, async () => {
+            await renderAboutPanel(id);
+        });
     });
 
     await Promise.all(initPromises);
     await Promise.all(aboutPromises);
-    //createLangSwitcher();
+    await renderAboutPanel('info-side-ver');
 }
-
 
 /**
  * debug.html
