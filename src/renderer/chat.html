@@ -3,292 +3,155 @@
 
 <head>
     <meta charset="UTF-8">
+    <script type="importmap">
+        {
+            "imports": {
+                "linkify-it": "../../node_modules/linkify-it/index.mjs",
+                "mdurl": "../../node_modules/mdurl/index.mjs",
+                "punycode.js": "../../node_modules/punycode.js/punycode.es6.js",
+                "uc.micro": "../../node_modules/uc.micro/index.mjs",
+                "entities": "../../node_modules/entities/lib/esm/index.js",
+                "pinyin-pro": "../../node_modules/pinyin-pro/dist/index.mjs"
+            }
+        }
+    </script>
     <link rel="stylesheet" href="css/general_ui.css">
+    <link rel="stylesheet" href="css/markdown.css">
+    <link rel="stylesheet" href="../../node_modules/katex/dist/katex.min.css">
+    <link rel="stylesheet" href="../../node_modules/highlight.js/styles/github-dark.min.css">
+    <link rel="stylesheet" href="css/chat.css">
     <script src="js/turntodebug.js"></script>
-    <style>
-        body {
-            background: #0078d7 url('assets/images/default_bg.jpg') center/cover;
-            height: 100vh;
-            display: flex;
-            overflow: hidden;
-        }
-
-        div.active {
-            display: block;
-        }
-
-        div.unshown {
-            display: none !important;
-        }
-
-        .nav-rail {
-            width: 48px;
-            background: rgba(0, 0, 0, 0.4);
-            backdrop-filter: blur(20px);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            padding-top: 10px;
-            border-right: 1px solid rgba(255, 255, 255, 0.1);
-        }
-
-        .nav-item {
-            width: 48px;
-            height: 48px;
-            display: flex !important;
-            justify-content: center;
-            align-items: center;
-            cursor: pointer;
-            color: rgba(255, 255, 255, 0.7);
-            transition: all 0.2s;
-        }
-
-        .nav-item:hover {
-            background: rgba(255, 255, 255, 0.1);
-            color: white;
-        }
-
-        .nav-item.active {
-            border-left: 2px solid var(--tfur-blue);
-            background: rgba(255, 255, 255, 0.05);
-            color: var(--tfur-blue);
-        }
-
-        .nav-item svg {
-            width: 20px;
-            height: 20px;
-        }
-
-        .nav-item svg path {
-            fill: currentColor;
-        }
-
-        /* --- 布局容器 --- */
-        .master-view {
-            width: 300px;
-            background: var(--bg-acrylic);
-            backdrop-filter: blur(30px);
-            border-right: 1px solid var(--tfur-border);
-        }
-
-        .view-header {
-            padding: 20px;
-            font-size: 18px;
-            font-weight: 300;
-        }
-
-        .detail-view {
-            flex: 1;
-            background: rgba(255, 255, 255, 0.6);
-            backdrop-filter: blur(10px);
-            display: flex;
-            flex-direction: column;
-        }
-
-        .sidebar-card {
-            margin: 0px;
-            padding: 20px 14px;
-            min-height: 48px;
-            box-sizing: border-box;
-            background: rgba(255, 255, 255, 0.28);
-            border: 1px solid rgba(255, 255, 255, 0.18);
-            border-left: 3px solid transparent;
-            border-radius: 6px;
-            color: rgba(0, 0, 0, 0.75);
-            cursor: pointer;
-            transition: background 0.2s, border-color 0.2s, color 0.2s;
-        }
-
-        .sidebar-card:hover {
-            background: rgba(255, 255, 255, 0.42);
-        }
-
-        .sidebar-card.active {
-            background: rgba(0, 80, 150, 0.22);
-            border-left: 7px solid var(--tfur-blue);
-            color: rgba(0, 35, 75, 0.95);
-        }
-
-        .chat-main {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-        }
-
-        .chat-content {
-            flex: 1;
-            padding: 20px;
-            overflow-y: auto;
-        }
-
-        .about-main {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-        }
-
-        .about-content {
-            flex: 1;
-            padding: 20px;
-            overflow-y: auto;
-            display: flex;
-            flex-direction: column;
-            gap: 18px;
-        }
-
-        .about-card {
-            background: rgba(255, 255, 255, 0.58);
-            border: 1px solid rgba(255, 255, 255, 0.28);
-            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
-            padding: 20px;
-            color: rgba(0, 0, 0, 0.82);
-        }
-
-        .about-hero {
-            display: flex;
-            align-items: center;
-            gap: 16px;
-            margin-bottom: 12px;
-        }
-
-        .about-hero img {
-            width: 72px;
-            height: 72px;
-            object-fit: contain;
-            border-radius: 16px;
-            background: rgba(255, 255, 255, 0.3);
-            padding: 8px;
-        }
-
-        .about-card h2,
-        .about-card h3 {
-            margin: 0 0 8px;
-            font-weight: 600;
-            color: rgba(0, 27, 60, 0.95);
-        }
-
-        .about-version {
-            font-size: 13px;
-            color: rgba(0, 0, 0, 0.62);
-        }
-
-        .about-card p,
-        .about-card li {
-            font-size: 13px;
-            line-height: 1.75;
-            margin: 0;
-            color: rgba(0, 0, 0, 0.78);
-        }
-
-        .about-card ul {
-            margin: 12px 0 0;
-            padding-left: 18px;
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-        }
-
-        .about-stat-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-            gap: 12px;
-            margin-top: 16px;
-        }
-
-        .about-stat {
-            background: rgba(0, 120, 215, 0.08);
-            border: 1px solid rgba(0, 120, 215, 0.14);
-            padding: 12px 14px;
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-        }
-
-        .about-stat span {
-            font-size: 11px;
-            color: rgba(0, 0, 0, 0.56);
-            text-transform: uppercase;
-            letter-spacing: 0.08em;
-        }
-
-        .about-stat strong {
-            font-size: 15px;
-            color: rgba(0, 35, 75, 0.95);
-        }
-
-        .input-area {
-            height: 150px;
-            background: rgba(255, 255, 255, 0.5);
-            border-top: 1px solid var(--tfur-border);
-            padding: 10px;
-        }
-
-        .unselected-main.active {
-            flex: 1;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-        }
-
-        .unselected-main img {
-            width: 180px;
-            opacity: 0.2;
-        }
-    </style>
+    <title>TouchFish UI Remake 2</title>
 </head>
 
 <body data-page="chat">
 
     <div class="nav-rail">
-        <div class="nav-item" id="nav-chat" title="聊天" data-i18n-attr="title:chat.nav.chat"></div>
-        <div class="nav-item" id="nav-contacts" title="联系人" data-i18n-attr="title:chat.nav.contacts"></div>
-        <div class="nav-item" id="nav-alert" title="通知" data-i18n-attr="title:chat.nav.alert"></div>
-        <div class="nav-item" id="nav-forums" title="论坛" data-i18n-attr="title:chat.nav.forums"></div>
+        <div class="nav-item" id="nav-chat" title="聊天" data-i18n-attr="title:chat.nav.chat">
+            <span class="nav-icon" id="nav-icon-chat"></span>
+            <span class="nav-badge unshown" id="badge-chat"></span>
+        </div>
+        <div class="nav-item" id="nav-contacts" title="联系人" data-i18n-attr="title:chat.nav.contacts">
+            <span class="nav-icon" id="nav-icon-contacts"></span>
+            <span class="nav-badge unshown" id="badge-contacts"></span>
+        </div>
+        <div class="nav-item" id="nav-alert" title="通知" data-i18n-attr="title:chat.nav.alert">
+            <span class="nav-icon" id="nav-icon-alert"></span>
+            <span class="nav-badge unshown" id="badge-alert"></span>
+        </div>
+        <div class="nav-item unshown" id="nav-admin" title="管理员" data-i18n-attr="title:chat.nav.admin">
+            <span class="nav-icon" id="nav-icon-admin"></span>
+        </div>
+        <div class="nav-item" id="nav-forums" title="论坛" data-i18n-attr="title:chat.nav.forums">
+            <span class="nav-icon" id="nav-icon-forums"></span>
+        </div>
         <!---->
         <div class="nav-item" style="margin-top: auto;" id="nav-info" title="关于" data-i18n-attr="title:chat.nav.info">
+            <span class="nav-icon" id="nav-icon-info"></span>
         </div>
-        <div class="nav-item" id="nav-settings" title="设置" data-i18n-attr="title:chat.nav.settings"></div>
+        <div class="nav-item" id="nav-settings" title="设置" data-i18n-attr="title:chat.nav.settings">
+            <span class="nav-icon" id="nav-icon-settings"></span>
+        </div>
     </div>
 
     <div class="master-view">
         <div id="background" class="active">
             <p style="padding: 20px; color: #666; font-size: 13px;" data-i18n="chat.selectPrompt">请选择左侧导航栏的选项以开始聊天</p>
         </div>
-        <div id="chat-sidebar" class="unshown">
-            <!-- 消息列表/群聊 -->
-            <div class="view-header" data-i18n="chat.messageList">消息列表</div>
-            <div id="contact-list">
-                <p style="padding: 20px; color: #666; font-size: 13px;" data-i18n="chat.noConversation">暂无会话...</p>
+
+        <!-- 聊天会话列表 -->
+        <div id="chat-sidebar" class="unshown sidebar-pane">
+            <div class="view-header">
+                <span data-i18n="chat.messageList">消息列表</span>
+                <span class="header-actions">
+                    <button class="icon-btn" id="btn-create-group" data-i18n-attr="title:group.create" title="创建群聊"><span class="btn-icon" data-icon="add" data-icon-size="20"></span></button>
+                    <button class="icon-btn" id="btn-join-group" data-i18n-attr="title:group.join" title="加入群聊"><span class="btn-icon" data-icon="search" data-icon-size="20"></span></button>
+                </span>
             </div>
-            <hr>
-            <div id="group-list">
-                <p style="padding: 20px; color: #666; font-size: 13px;" data-i18n="chat.noGroup">暂无群聊...</p>
+            <div class="sidebar-scroll">
+                <div class="list-section-title" data-i18n="chat.directMessages">私聊</div>
+                <div id="contact-list" class="room-list"></div>
+                <div class="list-section-title" data-i18n="chat.groups">群聊</div>
+                <div id="group-list" class="room-list"></div>
             </div>
         </div>
-        <div id="contacts-sidebar" class="unshown">
-            <!-- 联系人列表 -->
+
+        <!-- 联系人 -->
+        <div id="contacts-sidebar" class="unshown sidebar-pane">
             <div class="view-header" data-i18n="chat.contacts">联系人</div>
-            <div id="contacts-list">
-                <p style="padding: 20px; color: #666; font-size: 13px;" data-i18n="chat.noContacts">暂无联系人...</p>
+            <div class="panel-padding">
+                <input id="contacts-filter-input" class="tfur-input" data-i18n-placeholder="contacts.filterPlaceholder"
+                    placeholder="按名称、首字母或拼音筛选">
+            </div>
+            <div class="panel-padding">
+                <div class="inline-form">
+                    <input id="add-friend-input" class="tfur-input" data-i18n-placeholder="contacts.addPlaceholder"
+                        placeholder="用户名或 UID">
+                    <button id="btn-add-friend" class="tfur-button primary" data-i18n="contacts.add">添加</button>
+                </div>
+            </div>
+            <div class="panel-section-title" data-i18n="contacts.requests">好友申请</div>
+            <div id="friend-requests-list" class="sidebar-scroll sidebar-scroll-small"></div>
+            <div class="panel-section-title" data-i18n="contacts.friends">好友</div>
+            <div id="contacts-list" class="sidebar-scroll"></div>
+            <div class="panel-section-title" data-i18n="chat.groups">群聊</div>
+            <div id="contacts-groups-list" class="sidebar-scroll"></div>
+        </div>
+
+        <!-- 通知 -->
+        <div id="alert-sidebar" class="unshown sidebar-pane">
+            <div class="view-header">
+                <span data-i18n="chat.notifications">通知</span>
+                <span class="header-actions">
+                    <button class="icon-btn" id="btn-mark-all-read" data-i18n-attr="title:notify.markAllRead"
+                        title="全部已读"><span class="btn-icon" data-icon="checkmark" data-icon-size="20"></span></button>
+                    <button class="icon-btn" id="btn-clear-notifications" data-i18n-attr="title:notify.clearAll"
+                        title="清空通知"><span class="btn-icon" data-icon="delete" data-icon-size="20"></span></button>
+                </span>
+            </div>
+            <div id="alert-list" class="sidebar-scroll"></div>
+        </div>
+
+        <!-- 论坛 -->
+        <div id="forums-sidebar" class="unshown sidebar-pane">
+            <div class="view-header">
+                <span data-i18n="chat.forums">论坛</span>
+                <span class="header-actions">
+                    <button class="icon-btn" id="btn-create-forum" data-i18n-attr="title:forum.create" title="创建论坛"><span class="btn-icon" data-icon="add" data-icon-size="20"></span></button>
+                </span>
+            </div>
+            <div class="panel-padding">
+                <div class="inline-form">
+                    <input id="forum-search-input" class="tfur-input" data-i18n-placeholder="forum.searchPlaceholder"
+                        placeholder="搜索论坛或帖子...">
+                    <button id="btn-forum-search" class="tfur-button" data-i18n="forum.search">搜索</button>
+                </div>
+            </div>
+            <div id="forum-search-results" class="sidebar-scroll sidebar-scroll-small unshown"></div>
+            <div id="forums-list" class="sidebar-scroll"></div>
+        </div>
+
+        <!-- 管理员 -->
+        <div id="admin-sidebar" class="unshown sidebar-pane">
+            <div class="view-header" data-i18n="chat.nav.admin">管理员</div>
+            <div class="sidebar-scroll admin-module-list">
+                <button class="admin-module-item" id="btn-review-forums" type="button">
+                    <span class="btn-icon" data-icon="shield_checkmark" data-icon-size="20"></span>
+                    <span data-i18n="forum.reviewQueue">审核队列</span>
+                </button>
+                <button class="admin-module-item" id="btn-admin-users" type="button">
+                    <span class="btn-icon" data-icon="people" data-icon-size="20"></span>
+                    <span data-i18n="settings.tab.admin">用户管理</span>
+                </button>
+                <button class="admin-module-item unshown" id="btn-root-settings" type="button">
+                    <span class="btn-icon" data-icon="shield_settings" data-icon-size="20"></span>
+                    <span data-i18n="settings.tab.root">服务器设置</span>
+                </button>
             </div>
         </div>
-        <div id="alert-sidebar" class="unshown">
-            <!-- 通知列表 -->
-            <div class="view-header" data-i18n="chat.notifications">通知</div>
-            <div id="alert-list">
-                <p style="padding: 20px; color: #666; font-size: 13px;" data-i18n="chat.noNotifications">暂无通知...</p>
-            </div>
-        </div>
-        <div id="forums-sidebar" class="unshown">
-            <!-- 论坛列表 -->
-            <div class="view-header" data-i18n="chat.forums">论坛</div>
-            <div id="forums-list">
-                <p style="padding: 20px; color: #666; font-size: 13px;" data-i18n="chat.noForums">暂无论坛...</p>
-            </div>
-        </div>
-        <!--------------->
-        <div id="info-sidebar" class="unshown">
-            <!-- 关于 -->
+
+        <!-- 关于 -->
+        <div id="info-sidebar" class="unshown sidebar-pane">
             <div class="view-header" data-i18n="chat.info">关于</div>
             <div id="info-card-list">
                 <div class="sidebar-card" data-i18n="chat.info.version" id="info-side-ver">版本信息</div>
@@ -305,28 +168,89 @@
             align-items: center;">
             <img src="assets/images/TouchFish.png" alt="TouchFish Logo">
         </div>
+
+        <!-- 聊天主界面 -->
         <div class="chat-main unshown">
-            <div class="view-header" style="background: rgba(255,255,255,0.3)">
-                <span id="current-chat-title" data-i18n="chat.unselected">未选择聊天</span>
+            <div class="view-header chat-header">
+                <div class="chat-header-info">
+                    <div class="avatar" id="chat-avatar"></div>
+                    <div class="chat-header-text">
+                        <div id="current-chat-title" data-i18n="chat.unselected">未选择聊天</div>
+                        <div class="chat-header-sub" id="chat-typing"></div>
+                    </div>
+                </div>
+                <div class="chat-header-actions">
+                    <span id="ws-status" class="ws-status"></span>
+                    <button class="tfur-button small" id="btn-toggle-pin" data-i18n="chat.pin">置顶</button>
+                    <button class="tfur-button small" id="btn-toggle-notify" data-i18n="chat.notify">通知</button>
+                    <button class="tfur-button small unshown" id="btn-group-info" data-i18n="group.info">群信息</button>
+                    <button class="tfur-button small unshown" id="btn-pinned-messages" data-i18n="group.pinned">置顶消息</button>
+                </div>
             </div>
-            <div class="chat-content">
+            <div id="group-enter-hint" class="group-hint unshown"></div>
+            <div id="pinned-banner" class="pinned-banner unshown"></div>
+            <div class="chat-content" id="messages-container"></div>
+            <div class="quote-bar unshown" id="quote-bar">
+                <span id="quote-bar-text"></span>
+                <button class="icon-btn" id="btn-cancel-quote" title="取消"><span class="btn-icon" data-icon="dismiss" data-icon-size="16"></span></button>
             </div>
             <div class="input-area">
-                <textarea class="tfur-input"
-                    style="width: 100%; height: 80px; resize: none; border: none; background: transparent;"
+                <div id="sticker-panel" class="sticker-panel unshown">
+                    <div class="sticker-header">
+                        <div class="sticker-tabs">
+                            <button class="sticker-tab active" type="button" data-sticker-tab="mine" data-i18n="sticker.myPacks">我的贴图</button>
+                            <button class="sticker-tab" type="button" data-sticker-tab="market" data-i18n="sticker.market">贴图市场</button>
+                            <button class="sticker-tab" type="button" data-sticker-tab="created" data-i18n="sticker.created">我的创作</button>
+                        </div>
+                        <button class="icon-btn" type="button" id="sticker-close-btn" data-i18n-attr="title:sticker.close" title="关闭"><span class="btn-icon" data-icon="dismiss" data-icon-size="20"></span></button>
+                    </div>
+                    <div id="sticker-panel-body" class="sticker-body"></div>
+                </div>
+                <div id="mention-popup" class="mention-popup unshown"></div>
+                <textarea id="message-input" class="tfur-input message-textarea"
+                    style="width: 100%; height: 70px; resize: none; border: none; background: transparent;"
                     data-i18n-placeholder="chat.inputPlaceholder" placeholder="输入消息..."></textarea>
-                <div style="text-align: right; margin-top: 10px;">
-                    <button class="tfur-button primary" data-i18n="chat.send">发送</button>
+                <div class="input-actions">
+                    <button id="btn-attach" class="tfur-button icon-text-btn"><span class="btn-icon" data-icon="attach" data-icon-size="20"></span><span data-i18n="chat.attach">附件</span></button>
+                    <button id="btn-sticker" class="tfur-button icon-text-btn"><span class="btn-icon" data-icon="sticker" data-icon-size="20"></span><span data-i18n="sticker.button">贴图</span></button>
+                    <span id="input-hint" class="input-hint"></span>
+                    <button id="btn-send" class="tfur-button primary icon-text-btn"><span class="btn-icon" data-icon="send" data-icon-size="20" data-icon-mode="filled"></span><span data-i18n="chat.send">发送</span></button>
                 </div>
             </div>
         </div>
+
+        <!-- 论坛主界面 -->
+        <div class="forum-main unshown" id="forum-main">
+            <div class="view-header chat-header">
+                <div class="chat-header-info">
+                    <button class="icon-btn" id="forum-back-btn" title="返回"><span class="btn-icon" data-icon="arrow_left" data-icon-size="20"></span></button>
+                    <div class="chat-header-text">
+                        <div id="forum-view-title"></div>
+                        <div class="chat-header-sub" id="forum-view-sub"></div>
+                    </div>
+                </div>
+                <div class="chat-header-actions">
+                    <button class="tfur-button small" id="btn-new-post" data-i18n="forum.newPost">发帖</button>
+                </div>
+            </div>
+            <div id="forum-content" class="about-content"></div>
+        </div>
+
+        <!-- 关于 -->
         <div class="about-main unshown">
             <div class="view-header" style="background: rgba(255,255,255,0.3)">
                 <span id="current-about-title" data-i18n="chat.info">关于</span>
             </div>
             <div id="about-content" class="about-content"></div>
         </div>
+
+        <div class="admin-main unshown" id="admin-main">
+            <div class="view-header" data-i18n="chat.nav.admin">管理员</div>
+            <div class="admin-welcome" data-i18n="chat.adminHint">请从左侧选择一项管理员功能。</div>
+        </div>
     </div>
+
+    <div id="modal-root"></div>
 
     <template id="about-template-version">
         <div class="about-card">
@@ -356,16 +280,16 @@
     </template>
     <template id="about-template-license">
         <style>
-                .out-link {
-                    color: var(--tfur-blue);
-                    text-decoration: underline;
-                    cursor: pointer;
-                }
+            .out-link {
+                color: var(--tfur-blue);
+                text-decoration: underline;
+                cursor: pointer;
+            }
 
-                .out-link:hover {
-                    color: var(--tfur-blue);
-                    text-decoration: none;
-                }
+            .out-link:hover {
+                color: var(--tfur-blue);
+                text-decoration: none;
+            }
         </style>
         <div class="about-card">
             <h3>许可协议</h3>

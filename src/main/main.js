@@ -1,9 +1,11 @@
-import { app, BrowserWindow, ipcMain, dialog, Menu } from 'electron';
+import { app, BrowserWindow, ipcMain, dialog, Menu, shell, Notification, session, safeStorage } from 'electron';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
 import { TFCrypto } from './crypto.js';
 import { AuthService } from './auth.js'
+import { ApiService } from './api.js';
+import { ChatSocket } from './ws.js';
 import axios from 'axios';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -12,6 +14,43 @@ const require = createRequire(import.meta.url);
 
 /** 主浏览器窗口 */
 let mainWind = null;
+
+/** 当前显示的桌面通知（防止被回收） */
+const activeNotifications = new Set();
+
+/** TFV5 WebSocket 实时连接 */
+const chatSocket = new ChatSocket({
+    onState: (state) => {
+        if (mainWind && !mainWind.isDestroyed()) {
+            mainWind.webContents.send('tf-ws-state', state);
+        }
+    },
+    onPacket: (packet) => {
+        if (mainWind && !mainWind.isDestroyed()) {
+            mainWind.webContents.send('tf-ws-event', packet);
+        }
+    },
+});
+
+/**
+ * 判断服务端是否返回成功（兼容时间戳 + True/False 字符串）
+ * @param {*} value
+ * @returns {boolean}
+ */
+function isTrueValue(value) {
+    if (typeof value !== 'string') return false;
+    return /^\d+(?:\.\d+)?true$/i.test(value.trim());
+}
+
+/**
+ * 判断登录响应是否为新版服务器的 token 对象
+ * @param {*} value
+ * @returns {boolean}
+ */
+function isTokenLoginResponse(value) {
+    return !!value && typeof value === 'object' && !Array.isArray(value)
+        && typeof value.token === 'string' && value.token.length > 0;
+}
 
 /**
  * 按系统语言构建菜单模板
@@ -61,6 +100,68 @@ function buildMenuTemplate() {
     ];
 }
 
+/**
+ * 初始化 User-Agent：统一以 tfur2/<版本号> 开头
+ * 同时作用于 axios（主进程 API 请求）与 Electron 会话（渲染进程 fetch 等）
+ */
+function initUserAgent() {
+    const prefix = `tfur2/${app.getVersion()}`;
+
+    const axiosUA = axios.defaults.headers.common['User-Agent'];
+    if (typeof axiosUA === 'string' && axiosUA && !axiosUA.startsWith(prefix)) {
+        axios.defaults.headers.common['User-Agent'] = `${prefix} ${axiosUA}`;
+    } else if (!axiosUA) {
+        axios.defaults.headers.common['User-Agent'] = `${prefix} axios/${axios.VERSION}`;
+    }
+
+    try {
+        const ses = session.defaultSession;
+        const currentUA = ses.getUserAgent();
+        if (currentUA && !currentUA.startsWith(prefix)) {
+            ses.setUserAgent(`${prefix} ${currentUA}`);
+        }
+    } catch (error) {
+        console.warn('[UA] 设置会话 User-Agent 失败:', error.message);
+    }
+}
+
+/**
+ * 配置登录会话持久化（优先使用系统安全存储加密 token）
+ */
+function configureSessionPersistence() {
+    const filePath = path.join(app.getPath('userData'), 'tfur_session.json');
+    const canEncrypt = (() => {
+        try {
+            return safeStorage.isEncryptionAvailable();
+        } catch {
+            return false;
+        }
+    })();
+
+    ApiService.configurePersistence({
+        filePath,
+        encrypt: (text) => {
+            if (!canEncrypt) return { encrypted: false, data: text };
+            try {
+                return { encrypted: true, data: safeStorage.encryptString(text).toString('base64') };
+            } catch (error) {
+                console.warn('[Session] 加密登录状态失败，使用明文保存:', error.message);
+                return { encrypted: false, data: text };
+            }
+        },
+        decrypt: (data) => {
+            if (canEncrypt) {
+                try {
+                    return safeStorage.decryptString(Buffer.from(String(data), 'base64'));
+                } catch (error) {
+                    console.warn('[Session] 解密登录状态失败，按明文尝试:', error.message);
+                }
+            }
+            return String(data);
+        },
+    });
+}
+
 function createWindow() {
     const iconPath = path.join(__dirname, "../renderer/assets/images/TouchFishUR.ico");
 
@@ -95,10 +196,25 @@ function createWindow() {
 
     mainWind.loadFile(path.join(__dirname, '../renderer/index.html'));
 
+    mainWind.on('closed', () => {
+        chatSocket.disconnect();
+        mainWind = null;
+    });
+
     return mainWind;
 }
 
 app.whenReady().then(async () => {
+    if (process.platform === 'win32') {
+        app.setAppUserModelId('cn.piaoztsdy.touchfish_ui_remake-2');
+    }
+    initUserAgent();
+    configureSessionPersistence();
+    try {
+        await ApiService.restoreSession();
+    } catch (error) {
+        console.warn('[Session] 恢复登录状态失败:', error.message);
+    }
     createWindow();
 
     const menu = Menu.buildFromTemplate(buildMenuTemplate());
@@ -120,12 +236,24 @@ ipcMain 函数
 */
 
 ipcMain.handle('auth-request', async (event, payload) => {
-    const { type, apiBase, username, password, email, hash, captcha_stamp, captcha_code, uid, activateCode } = payload;
+    const { type, apiBase, username, password, email, hash, captcha_stamp, captcha_code, uid, activateCode, tcpPort } = payload;
 
     try {
         let result;
         if (type === 'login') {
             result = await AuthService.login(apiBase, hash, username, password);
+            if (isTokenLoginResponse(result) || isTrueValue(result)) {
+                const useToken = isTokenLoginResponse(result);
+                await ApiService.establishSession({
+                    apiBase,
+                    uid: Number(username),
+                    password,
+                    token: useToken ? result.token : null,
+                    refreshToken: useToken ? result.refresh_token : null,
+                    expiresAt: useToken ? result.expires_at : null,
+                    tcpPort,
+                });
+            }
         } else if (type === 'register') {
             result = await AuthService.register(apiBase, hash, { username, password, email, captcha_stamp, captcha_code });
         } else if (type === 'getInfo') {
@@ -189,4 +317,201 @@ ipcMain.handle('verify-public-key', async (event, payload) => {
         console.error("Verify Public Key Error:", error);
         return { success: false, error: error.message };
     }
+});
+
+/*
+==================================================
+TFV5 会话 / API / WebSocket IPC
+==================================================
+*/
+
+/** 获取当前会话信息（不含密码） */
+ipcMain.handle('session-get', async () => {
+    try {
+        return { success: true, data: ApiService.getSession() };
+    } catch (error) {
+        return { success: false, error: error.message };
+    }
+});
+
+/** 清除当前会话 */
+ipcMain.handle('session-clear', async () => {
+    try {
+        chatSocket.disconnect();
+        await ApiService.clearSession();
+        return { success: true };
+    } catch (error) {
+        return { success: false, error: error.message };
+    }
+});
+
+/** 校验当前登录状态（本地过期检查 + 服务端探测） */
+ipcMain.handle('session-verify', async () => {
+    try {
+        const result = await ApiService.verifySession();
+        if (!result.valid) chatSocket.disconnect();
+        return { success: true, valid: result.valid, reason: result.reason };
+    } catch (error) {
+        console.error('Session Verify Error:', error.message);
+        return { success: false, valid: true, reason: 'error', error: error.message };
+    }
+});
+
+/** 调用 TFV5 secret 类型 API */
+ipcMain.handle('api-secret', async (event, payload) => {
+    const { endpoint, body } = payload || {};
+    try {
+        const data = await ApiService.secretRequest(endpoint, body || {});
+        return { success: true, data };
+    } catch (error) {
+        console.error(`API Secret Error (${endpoint}):`, error.message);
+        return { success: false, error: error.message };
+    }
+});
+
+/** 调用 TFV5 public 类型 GET API */
+ipcMain.handle('api-public', async (event, payload) => {
+    const { endpoint, params } = payload || {};
+    try {
+        const data = await ApiService.publicGet(endpoint, params || {});
+        return { success: true, data };
+    } catch (error) {
+        console.error(`API Public Error (${endpoint}):`, error.message);
+        return { success: false, error: error.message };
+    }
+});
+
+/** 读取本地文件并上传到服务器文件存储 */
+ipcMain.handle('upload-file', async (event, filePath) => {
+    try {
+        const data = await ApiService.uploadFile(filePath);
+        return { success: true, data };
+    } catch (error) {
+        console.error('Upload File Error:', error.message);
+        return { success: false, error: error.message };
+    }
+});
+
+/** 读取本地贴图文件并上传到服务器贴图存储 */
+ipcMain.handle('upload-sticker', async (event, filePath) => {
+    try {
+        const data = await ApiService.uploadSticker(filePath);
+        return { success: true, data };
+    } catch (error) {
+        console.error('Upload Sticker Error:', error.message);
+        return { success: false, error: error.message };
+    }
+});
+
+/** 读取本地图片并上传为用户头像 */
+ipcMain.handle('upload-user-avatar', async (event, filePath) => {
+    try {
+        const data = await ApiService.uploadUserAvatar(filePath);
+        return { success: true, data };
+    } catch (error) {
+        console.error('Upload User Avatar Error:', error.message);
+        return { success: false, error: error.message };
+    }
+});
+
+/** 更新主进程内存中的会话密码 */
+ipcMain.handle('session-update-password', async (event, newPassword) => {
+    try {
+        const ok = ApiService.updateSessionPassword(newPassword);
+        return { success: ok };
+    } catch (error) {
+        return { success: false, error: error.message };
+    }
+});
+
+/** 显示系统桌面通知 */
+ipcMain.handle('show-notification', async (event, payload) => {
+    try {
+        if (!Notification.isSupported()) {
+            return { success: false, error: 'NOT_SUPPORTED' };
+        }
+        const title = String(payload?.title ?? '').slice(0, 200);
+        const body = String(payload?.body ?? '').slice(0, 1000);
+        const data = payload?.data && typeof payload.data === 'object' ? payload.data : null;
+        if (!title && !body) return { success: false, error: 'EMPTY_NOTIFICATION' };
+
+        const notification = new Notification({ title, body });
+        activeNotifications.add(notification);
+        const cleanup = () => activeNotifications.delete(notification);
+        notification.on('click', () => {
+            cleanup();
+            if (mainWind && !mainWind.isDestroyed()) {
+                if (mainWind.isMinimized()) mainWind.restore();
+                mainWind.show();
+                mainWind.focus();
+                mainWind.webContents.send('tf-notification-click', data || {});
+            }
+        });
+        notification.on('close', cleanup);
+        notification.on('failed', cleanup);
+        notification.show();
+        return { success: true };
+    } catch (error) {
+        console.error('Show Notification Error:', error.message);
+        return { success: false, error: error.message };
+    }
+});
+
+/** 在系统浏览器中打开外部链接（仅允许 http/https） */
+ipcMain.handle('open-external', async (event, url) => {
+    try {
+        const parsed = new URL(String(url));
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+            throw new Error('UNSUPPORTED_PROTOCOL');
+        }
+        await shell.openExternal(parsed.toString());
+        return { success: true };
+    } catch (error) {
+        return { success: false, error: error.message };
+    }
+});
+
+/** 建立 WebSocket 实时连接 */
+ipcMain.handle('ws-connect', async () => {
+    try {
+        const session = ApiService.getRawSession();
+        if (!session) throw new Error('NO_SESSION');
+        const state = await chatSocket.connect(session);
+        return { success: true, state };
+    } catch (error) {
+        if (error.message === 'WS_AUTH_FAILED') {
+            // WebSocket 认证失败说明登录凭据已失效，清理会话并通知页面
+            chatSocket.disconnect();
+            await ApiService.clearSession();
+            if (mainWind && !mainWind.isDestroyed()) {
+                mainWind.webContents.send('tf-session-expired');
+            }
+        }
+        return { success: false, error: error.message, state: chatSocket.getState() };
+    }
+});
+
+/** 主动断开 WebSocket */
+ipcMain.handle('ws-disconnect', async () => {
+    try {
+        chatSocket.disconnect();
+        return { success: true };
+    } catch (error) {
+        return { success: false, error: error.message };
+    }
+});
+
+/** 通过 WebSocket 发送加密数据包 */
+ipcMain.handle('ws-send', async (event, payload) => {
+    try {
+        chatSocket.send(payload);
+        return { success: true };
+    } catch (error) {
+        return { success: false, error: error.message };
+    }
+});
+
+/** 查询 WebSocket 当前状态 */
+ipcMain.handle('ws-status', async () => {
+    return { success: true, state: chatSocket.getState() };
 });

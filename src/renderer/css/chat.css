@@ -1,0 +1,1836 @@
+/* chat.css - chat.html 专用样式 */
+
+body {
+    background: #0078d7 url('../assets/images/default_bg.jpg') center/cover;
+    height: 100vh;
+    display: flex;
+    overflow: hidden;
+    color: #222;
+}
+
+#background.active {
+    display: block;
+}
+
+div.unshown,
+span.unshown,
+button.unshown,
+.unshown {
+    display: none !important;
+}
+
+/* --- 左侧导航栏 --- */
+.nav-rail {
+    width: 48px;
+    background: rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(20px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 10px;
+    border-right: 1px solid rgba(255, 255, 255, 0.1);
+    flex-shrink: 0;
+}
+
+.nav-item {
+    position: relative;
+    width: 48px;
+    height: 48px;
+    display: flex !important;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    color: rgba(255, 255, 255, 0.7);
+    transition: all 0.2s;
+}
+
+.nav-item:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: white;
+}
+
+.nav-item.active {
+    border-left: 2px solid var(--tfur-blue);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--tfur-blue);
+}
+
+.nav-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+}
+
+.nav-icon svg {
+    width: 20px;
+    height: 20px;
+}
+
+.nav-item svg {
+    width: 20px;
+    height: 20px;
+}
+
+.nav-item svg path {
+    fill: currentColor;
+}
+
+.nav-badge {
+    position: absolute;
+    top: 6px;
+    right: 5px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    font-size: 10px;
+    line-height: 16px;
+    text-align: center;
+    color: #fff;
+    background: #d83b01;
+    font-family: 'Segoe UI', sans-serif;
+    pointer-events: none;
+}
+
+/* --- 布局容器 --- */
+.master-view {
+    width: 310px;
+    background: var(--bg-acrylic);
+    backdrop-filter: blur(30px);
+    border-right: 1px solid var(--tfur-border);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    overflow: hidden;
+}
+
+.sidebar-pane {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+}
+
+.view-header {
+    padding: 18px 20px;
+    font-size: 18px;
+    font-weight: 300;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.icon-btn {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    line-height: 1;
+    background: rgba(255, 255, 255, 0.35);
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    color: #333;
+}
+
+.icon-btn:hover {
+    background: rgba(255, 255, 255, 0.7);
+}
+
+.sidebar-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0 8px 12px;
+}
+
+.sidebar-scroll-small {
+    max-height: 180px;
+    flex: 0 1 auto;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.panel-padding {
+    padding: 0 14px 10px;
+}
+
+#contacts-filter-input {
+    width: 100%;
+    min-width: 0;
+}
+
+.admin-module-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.admin-module-item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    background: rgba(255, 255, 255, 0.28);
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    color: rgba(0, 0, 0, 0.78);
+    text-align: left;
+    cursor: pointer;
+}
+
+.admin-module-item:hover {
+    background: rgba(255, 255, 255, 0.55);
+}
+
+.admin-module-item .btn-icon {
+    display: flex;
+    flex-shrink: 0;
+}
+
+.panel-section-title,
+.list-section-title {
+    padding: 8px 14px 4px;
+    font-size: 12px;
+    color: rgba(0, 0, 0, 0.5);
+    letter-spacing: 0.05em;
+    flex-shrink: 0;
+}
+
+.list-section-title {
+    padding-top: 10px;
+}
+
+.inline-form {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}
+
+.inline-form .tfur-input {
+    flex: 1;
+    min-width: 0;
+    font-size: 13px;
+    padding: 6px 8px;
+}
+
+.inline-form .tfur-button {
+    padding: 6px 10px;
+    font-size: 13px;
+    flex-shrink: 0;
+}
+
+.empty-hint {
+    padding: 12px 14px;
+    color: rgba(0, 0, 0, 0.45);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+/* --- 会话列表条目 --- */
+.room-item,
+.contact-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px;
+    cursor: pointer;
+    transition: background 0.15s;
+    border-left: 3px solid transparent;
+    position: relative;
+}
+
+.room-item:hover,
+.contact-item:hover {
+    background: rgba(255, 255, 255, 0.4);
+}
+
+.room-item.active {
+    background: rgba(0, 80, 150, 0.18);
+    border-left-color: var(--tfur-blue);
+}
+
+.avatar {
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 600;
+    font-family: 'Segoe UI', sans-serif;
+    background: var(--tfur-blue);
+    user-select: none;
+    overflow: hidden;
+}
+
+.avatar.small {
+    width: 28px;
+    height: 28px;
+    font-size: 12px;
+}
+
+.avatar.group {
+    background: #512bd4;
+}
+
+.avatar.muted {
+    opacity: 0.55;
+}
+
+.room-item-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.room-item-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.room-item-name {
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.room-pin-flag,
+.room-mute-flag {
+    font-size: 10px;
+    color: rgba(0, 0, 0, 0.45);
+    flex-shrink: 0;
+}
+
+.room-pin-flag {
+    display: inline-flex;
+    align-items: center;
+    color: var(--tfur-blue);
+}
+
+.room-pin-flag svg {
+    width: 14px;
+    height: 14px;
+    display: block;
+}
+
+.forward-target-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+}
+
+.forward-target-list {
+    max-height: 360px;
+    overflow-y: auto;
+}
+
+.forward-target-section + .forward-target-section {
+    margin-top: 12px;
+}
+
+.forward-target-heading {
+    font-size: 12px;
+    color: rgba(0, 0, 0, 0.62);
+    margin-bottom: 6px;
+}
+
+.forward-target-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 8px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.room-item-time {
+    font-size: 11px;
+    color: rgba(0, 0, 0, 0.45);
+    flex-shrink: 0;
+}
+
+.room-item-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-top: 2px;
+}
+
+.room-item-preview {
+    font-size: 12px;
+    color: rgba(0, 0, 0, 0.55);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex: 1;
+    min-width: 0;
+}
+
+.room-item-preview .sticker-inline-img,
+.forum-item-intro .sticker-inline-img {
+    width: 18px;
+    height: 18px;
+    vertical-align: middle;
+}
+
+.room-item-preview .md-inline p,
+.forum-item-intro .md-inline p {
+    display: inline;
+    margin: 0;
+}
+
+.room-unread {
+    min-width: 18px;
+    height: 18px;
+    line-height: 18px;
+    padding: 0 5px;
+    font-size: 11px;
+    text-align: center;
+    color: #fff;
+    background: #d83b01;
+    flex-shrink: 0;
+}
+
+.room-item.offline .room-item-name {
+    color: rgba(0, 0, 0, 0.4);
+}
+
+/* --- 详情区域 --- */
+.detail-view {
+    flex: 1;
+    min-width: 0;
+    background: rgba(255, 255, 255, 0.6);
+    backdrop-filter: blur(10px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.sidebar-card {
+    margin: 0px;
+    padding: 20px 14px;
+    min-height: 48px;
+    box-sizing: border-box;
+    background: rgba(255, 255, 255, 0.28);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-left: 3px solid transparent;
+    border-radius: 6px;
+    color: rgba(0, 0, 0, 0.75);
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.sidebar-card:hover {
+    background: rgba(255, 255, 255, 0.42);
+}
+
+.sidebar-card.active {
+    background: rgba(0, 80, 150, 0.22);
+    border-left: 7px solid var(--tfur-blue);
+    color: rgba(0, 35, 75, 0.95);
+}
+
+.chat-main,
+.forum-main,
+.about-main,
+.admin-main {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.admin-welcome {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(0, 0, 0, 0.55);
+    font-size: 14px;
+}
+
+.chat-header {
+    background: rgba(255, 255, 255, 0.32);
+    border-bottom: 1px solid var(--tfur-border);
+    padding: 10px 16px;
+    font-size: 16px;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.chat-header-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1;
+}
+
+.chat-header-text {
+    min-width: 0;
+}
+
+#current-chat-title,
+#forum-view-title {
+    font-size: 16px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.chat-header-sub {
+    font-size: 11px;
+    color: rgba(0, 0, 0, 0.5);
+    min-height: 14px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.chat-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.tfur-button.small {
+    padding: 4px 10px;
+    font-size: 12px;
+    height: 28px;
+    min-width: 0;
+    background: rgba(255, 255, 255, 0.6);
+}
+
+.tfur-button.small.primary {
+    background: var(--tfur-blue);
+}
+
+.ws-status {
+    font-size: 11px;
+    font-family: 'Segoe UI', sans-serif;
+    padding: 2px 8px;
+    border: 1px solid rgba(0, 0, 0, 0.12);
+    white-space: nowrap;
+}
+
+.ws-status[data-state="connected"] {
+    color: #107c10;
+    background: rgba(16, 124, 16, 0.1);
+}
+
+.ws-status[data-state="connecting"],
+.ws-status[data-state="authenticating"] {
+    color: #9d5d00;
+    background: rgba(216, 59, 1, 0.1);
+}
+
+.ws-status[data-state="disconnected"] {
+    color: #a4262c;
+    background: rgba(164, 38, 44, 0.1);
+}
+
+.group-hint,
+.pinned-banner {
+    padding: 6px 16px;
+    font-size: 12px;
+    background: rgba(0, 120, 215, 0.08);
+    border-bottom: 1px solid rgba(0, 120, 215, 0.12);
+    color: rgba(0, 35, 75, 0.85);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+}
+
+.pinned-banner {
+    background: rgba(255, 185, 0, 0.12);
+    border-bottom-color: rgba(157, 93, 0, 0.18);
+}
+
+/* --- 消息列表 --- */
+.chat-content,
+.about-content {
+    flex: 1;
+    min-height: 0;
+    padding: 16px 20px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.about-content {
+    gap: 18px;
+}
+
+.load-more-btn {
+    align-self: center;
+    margin-bottom: 4px;
+}
+
+.date-divider {
+    text-align: center;
+    font-size: 11px;
+    color: rgba(0, 0, 0, 0.45);
+    margin: 4px 0;
+}
+
+.system-notice {
+    align-self: center;
+    font-size: 12px;
+    color: rgba(0, 0, 0, 0.55);
+    background: rgba(255, 255, 255, 0.45);
+    padding: 4px 12px;
+    max-width: 80%;
+    text-align: center;
+}
+
+.message-row {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    max-width: 82%;
+}
+
+.message-row.own {
+    align-self: flex-end;
+    flex-direction: row-reverse;
+}
+
+.message-row .avatar {
+    width: 32px;
+    height: 32px;
+    font-size: 13px;
+    margin-top: 18px;
+}
+
+.message-body {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+}
+
+.message-row.own .message-body {
+    align-items: flex-end;
+}
+
+.message-meta {
+    font-size: 11px;
+    color: rgba(0, 0, 0, 0.5);
+    display: flex;
+    gap: 6px;
+    align-items: baseline;
+}
+
+.message-bubble {
+    background: rgba(255, 255, 255, 0.82);
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    padding: 8px 12px;
+    font-size: 14px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-width: 100%;
+    user-select: text;
+}
+
+.message-row.own .message-bubble {
+    background: rgba(0, 120, 215, 0.14);
+    border-color: rgba(0, 120, 215, 0.22);
+}
+
+.message-bubble.deleted {
+    color: rgba(0, 0, 0, 0.45);
+    font-style: italic;
+    background: rgba(0, 0, 0, 0.04);
+}
+
+.message-bubble .mention {
+    color: var(--tfur-blue);
+    font-weight: 600;
+}
+
+.message-quote,
+.message-forward {
+    font-size: 12px;
+    color: rgba(0, 0, 0, 0.6);
+    background: rgba(0, 0, 0, 0.06);
+    border-left: 3px solid rgba(0, 0, 0, 0.2);
+    padding: 4px 8px;
+    max-width: 100%;
+    white-space: pre-wrap;
+    word-break: break-word;
+    line-height: 1.45;
+}
+
+.message-row.own .message-quote,
+.message-row.own .message-forward {
+    border-left: none;
+    border-right: 3px solid rgba(0, 120, 215, 0.4);
+}
+
+.file-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    padding: 8px 10px;
+    min-width: 220px;
+    max-width: 100%;
+}
+
+.message-row.own .file-card {
+    background: rgba(0, 120, 215, 0.12);
+}
+
+.file-card-icon {
+    width: 34px;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--tfur-blue);
+    color: #fff;
+    font-size: 12px;
+    font-family: 'Segoe UI', sans-serif;
+    flex-shrink: 0;
+}
+
+.file-card-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.file-card-name {
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.file-card-size {
+    font-size: 11px;
+    color: rgba(0, 0, 0, 0.5);
+}
+
+.message-status {
+    font-size: 11px;
+    color: rgba(0, 0, 0, 0.45);
+}
+
+.message-status.failed {
+    color: #a4262c;
+    cursor: pointer;
+    text-decoration: underline;
+}
+
+.message-actions {
+    display: flex;
+    gap: 4px;
+    margin-top: 1px;
+    opacity: 0;
+    transition: opacity 0.12s;
+}
+
+.message-row:hover .message-actions {
+    opacity: 1;
+}
+
+.message-action-btn {
+    padding: 1px 6px;
+    font-size: 11px;
+    background: rgba(255, 255, 255, 0.65);
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    color: rgba(0, 0, 0, 0.65);
+}
+
+.message-action-btn:hover {
+    background: #fff;
+}
+
+.message-context-menu {
+    position: fixed;
+    z-index: 10000;
+    min-width: 132px;
+    display: flex;
+    flex-direction: column;
+    padding: 4px;
+    background: rgba(250, 250, 250, 0.96);
+    border: 1px solid rgba(0, 0, 0, 0.16);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+    backdrop-filter: blur(16px);
+}
+
+.message-context-menu button {
+    padding: 7px 10px;
+    background: transparent;
+    border: 0;
+    color: #222;
+    text-align: left;
+    cursor: pointer;
+}
+
+.message-context-menu button:hover {
+    background: rgba(0, 120, 215, 0.12);
+}
+
+/* --- 输入区 --- */
+.input-area {
+    position: relative;
+    background: rgba(255, 255, 255, 0.5);
+    border-top: 1px solid var(--tfur-border);
+    padding: 8px 12px 10px;
+    flex-shrink: 0;
+}
+
+.input-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.input-actions .tfur-button {
+    padding: 5px 16px;
+    font-size: 13px;
+}
+
+.input-hint {
+    flex: 1;
+    font-size: 11px;
+    color: rgba(0, 0, 0, 0.45);
+    text-align: right;
+}
+
+.quote-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 14px;
+    font-size: 12px;
+    color: rgba(0, 0, 0, 0.65);
+    background: rgba(0, 120, 215, 0.08);
+    border-top: 1px solid rgba(0, 120, 215, 0.15);
+    flex-shrink: 0;
+}
+
+.quote-bar #quote-bar-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.mention-popup {
+    position: absolute;
+    left: 12px;
+    bottom: 100%;
+    margin-bottom: 4px;
+    background: #fff;
+    border: 1px solid rgba(0, 0, 0, 0.18);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15);
+    max-height: 180px;
+    overflow-y: auto;
+    min-width: 180px;
+    z-index: 30;
+}
+
+.mention-item {
+    padding: 6px 10px;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.mention-item:hover,
+.mention-item.active {
+    background: rgba(0, 120, 215, 0.12);
+}
+
+/* --- 通知 --- */
+.notify-item {
+    padding: 10px 12px;
+    margin-bottom: 6px;
+    background: rgba(255, 255, 255, 0.35);
+    border: 1px solid rgba(0, 0, 0, 0.06);
+    border-left: 3px solid transparent;
+    cursor: pointer;
+    position: relative;
+}
+
+.notify-item:hover {
+    background: rgba(255, 255, 255, 0.55);
+}
+
+.notify-item.unread {
+    border-left-color: var(--tfur-blue);
+    background: rgba(255, 255, 255, 0.6);
+}
+
+.notify-title {
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.notify-dot {
+    width: 7px;
+    height: 7px;
+    background: #d83b01;
+    display: inline-block;
+    flex-shrink: 0;
+}
+
+.notify-content {
+    font-size: 12px;
+    color: rgba(0, 0, 0, 0.65);
+    line-height: 1.5;
+    margin-top: 3px;
+    word-break: break-word;
+}
+
+.notify-meta {
+    font-size: 11px;
+    color: rgba(0, 0, 0, 0.45);
+    margin-top: 4px;
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.notify-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 6px;
+    flex-wrap: wrap;
+}
+
+.notify-actions .tfur-button {
+    padding: 2px 10px;
+    font-size: 12px;
+}
+
+/* --- 论坛 --- */
+.forum-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    cursor: pointer;
+    border-left: 3px solid transparent;
+    background: rgba(255, 255, 255, 0.3);
+    margin-bottom: 6px;
+}
+
+.forum-item:hover {
+    background: rgba(255, 255, 255, 0.55);
+}
+
+.forum-item.active {
+    background: rgba(0, 80, 150, 0.16);
+    border-left-color: var(--tfur-blue);
+}
+
+.forum-item-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.forum-item-name {
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.forum-item-intro {
+    font-size: 12px;
+    color: rgba(0, 0, 0, 0.55);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 2px;
+}
+
+.forum-item-count {
+    font-size: 11px;
+    color: rgba(0, 0, 0, 0.5);
+    flex-shrink: 0;
+}
+
+.forum-card,
+.post-card,
+.post-detail,
+.comment-card,
+.modal-card {
+    background: rgba(255, 255, 255, 0.58);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+    padding: 16px;
+    color: rgba(0, 0, 0, 0.82);
+}
+
+.post-card {
+    cursor: pointer;
+    transition: background 0.15s;
+}
+
+.post-card:hover {
+    background: rgba(255, 255, 255, 0.78);
+}
+
+.post-card-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: rgba(0, 27, 60, 0.95);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    word-break: break-word;
+}
+
+.post-pin-flag {
+    font-size: 11px;
+    color: #9d5d00;
+    border: 1px solid rgba(157, 93, 0, 0.35);
+    padding: 0 4px;
+    flex-shrink: 0;
+}
+
+.post-card-meta,
+.post-detail-meta {
+    font-size: 12px;
+    color: rgba(0, 0, 0, 0.5);
+    margin-top: 6px;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.post-card-preview {
+    font-size: 13px;
+    color: rgba(0, 0, 0, 0.65);
+    margin-top: 8px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 66px;
+    overflow: hidden;
+}
+
+.post-detail-title {
+    font-size: 20px;
+    font-weight: 600;
+    color: rgba(0, 27, 60, 0.95);
+    margin-bottom: 6px;
+    word-break: break-word;
+}
+
+.post-detail-content {
+    font-size: 14px;
+    line-height: 1.75;
+    white-space: pre-wrap;
+    word-break: break-word;
+    margin: 12px 0;
+    user-select: text;
+}
+
+.attachment-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.attachment-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    font-size: 12px;
+    background: rgba(0, 120, 215, 0.1);
+    border: 1px solid rgba(0, 120, 215, 0.18);
+    color: rgba(0, 35, 75, 0.9);
+    cursor: pointer;
+    max-width: 100%;
+    word-break: break-all;
+}
+
+.attachment-chip:hover {
+    background: rgba(0, 120, 215, 0.18);
+}
+
+.comment-card {
+    padding: 10px 12px;
+}
+
+.comment-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+    color: rgba(0, 0, 0, 0.55);
+}
+
+.comment-author {
+    font-weight: 600;
+    color: rgba(0, 27, 60, 0.9);
+}
+
+.comment-content {
+    font-size: 13px;
+    line-height: 1.6;
+    margin-top: 6px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    user-select: text;
+}
+
+.comment-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.comment-form textarea {
+    width: 100%;
+    min-height: 70px;
+    resize: vertical;
+    font-size: 13px;
+}
+
+.section-heading {
+    font-size: 14px;
+    font-weight: 600;
+    color: rgba(0, 27, 60, 0.9);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.muted-text {
+    color: rgba(0, 0, 0, 0.5);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+/* --- 模态框与表单 --- */
+.tfur-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.4);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 9000;
+    animation: fadeIn 0.15s ease-out;
+}
+
+.tfur-modal {
+    width: 480px;
+    max-width: calc(100vw - 40px);
+    max-height: calc(100vh - 60px);
+    background: #fff;
+    border: 1px solid var(--tfur-border);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+    display: flex;
+    flex-direction: column;
+}
+
+.tfur-modal.wide {
+    width: 620px;
+}
+
+.tfur-modal-title {
+    font-size: 18px;
+    font-weight: 400;
+    padding: 16px 20px 8px;
+    flex-shrink: 0;
+}
+
+.tfur-modal-body {
+    padding: 8px 20px 16px;
+    overflow-y: auto;
+    min-height: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 13px;
+}
+
+.tfur-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 10px 20px 16px;
+    flex-shrink: 0;
+}
+
+.tfur-modal-actions .tfur-button {
+    min-width: 88px;
+    padding: 6px 14px;
+    font-size: 13px;
+}
+
+.form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.form-field > label,
+.form-label {
+    font-size: 12px;
+    color: rgba(0, 0, 0, 0.6);
+}
+
+.form-field .tfur-input,
+.form-field textarea,
+.form-field select {
+    width: 100%;
+    font-size: 13px;
+    padding: 7px 9px;
+}
+
+.form-field textarea {
+    min-height: 90px;
+    resize: vertical;
+    font-family: inherit;
+    border: 2px solid rgba(0, 0, 0, 0.4);
+    background: rgba(255, 255, 255, 0.8);
+    outline: none;
+}
+
+.form-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.form-row > * {
+    flex: 1;
+}
+
+.form-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+}
+
+.form-error {
+    color: #a4262c;
+    font-size: 12px;
+    min-height: 16px;
+}
+
+/* 群聊/帖子列表卡片 */
+.member-row,
+.pin-row,
+.request-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    background: rgba(255, 255, 255, 0.55);
+    border: 1px solid rgba(0, 0, 0, 0.07);
+    font-size: 13px;
+}
+
+.member-row .member-main,
+.pin-row .member-main,
+.request-row .member-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.member-name {
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.member-role {
+    font-size: 11px;
+    color: rgba(0, 0, 0, 0.5);
+}
+
+.member-actions {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.member-actions .tfur-button {
+    padding: 2px 8px;
+    font-size: 11px;
+    min-width: 0;
+}
+
+.group-section {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.attachment-manage-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 8px;
+    background: rgba(0, 120, 215, 0.08);
+    font-size: 12px;
+}
+
+/* 关于页（沿用原样式） */
+.about-card {
+    background: rgba(255, 255, 255, 0.58);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+    padding: 20px;
+    color: rgba(0, 0, 0, 0.82);
+}
+
+.about-hero {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 12px;
+}
+
+.about-hero img {
+    width: 72px;
+    height: 72px;
+    object-fit: contain;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.3);
+    padding: 8px;
+}
+
+.about-card h2,
+.about-card h3 {
+    margin: 0 0 8px;
+    font-weight: 600;
+    color: rgba(0, 27, 60, 0.95);
+}
+
+.about-version {
+    font-size: 13px;
+    color: rgba(0, 0, 0, 0.62);
+}
+
+.about-card p,
+.about-card li {
+    font-size: 13px;
+    line-height: 1.75;
+    margin: 0;
+    color: rgba(0, 0, 0, 0.78);
+}
+
+.about-card ul {
+    margin: 12px 0 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.about-stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    margin-top: 16px;
+}
+
+.about-stat {
+    background: rgba(0, 120, 215, 0.08);
+    border: 1px solid rgba(0, 120, 215, 0.14);
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.about-stat span {
+    font-size: 11px;
+    color: rgba(0, 0, 0, 0.56);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.about-stat strong {
+    font-size: 15px;
+    color: rgba(0, 35, 75, 0.95);
+}
+
+.unselected-main.active {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.unselected-main img {
+    width: 180px;
+    opacity: 0.2;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+/* --- 头像图片与 Fluent UI 图标 --- */
+.avatar {
+    position: relative;
+    overflow: hidden;
+}
+
+.avatar-text {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    position: relative;
+    z-index: 1;
+}
+
+.avatar-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: 2;
+    display: block;
+}
+
+.avatar[data-profile-uid] {
+    cursor: pointer;
+}
+
+.avatar[data-profile-uid]:hover {
+    filter: brightness(1.08);
+}
+
+.btn-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    vertical-align: middle;
+}
+
+.btn-icon svg {
+    width: 20px;
+    height: 20px;
+    display: block;
+}
+
+.btn-icon[data-icon-size="16"] {
+    width: 16px;
+    height: 16px;
+}
+
+.btn-icon[data-icon-size="16"] svg {
+    width: 16px;
+    height: 16px;
+}
+
+.nav-icon .btn-icon,
+.nav-icon svg {
+    width: 20px;
+    height: 20px;
+}
+
+.icon-text-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.icon-text-btn .btn-icon svg {
+    fill: currentColor;
+}
+
+.icon-text-btn:active .btn-icon svg,
+.tfur-button.primary .btn-icon svg {
+    fill: currentColor;
+}
+
+/* --- 贴图面板 --- */
+.sticker-panel {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 100%;
+    z-index: 45;
+    max-height: 360px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.96);
+    border-top: 1px solid var(--tfur-border);
+    border-bottom: 1px solid var(--tfur-border);
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.16);
+}
+
+.sticker-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+    flex-shrink: 0;
+}
+
+.sticker-tabs {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+}
+
+.sticker-tab {
+    padding: 4px 12px;
+    font-size: 13px;
+    background: transparent;
+    border: 1px solid transparent;
+    color: rgba(0, 0, 0, 0.65);
+    cursor: pointer;
+}
+
+.sticker-tab:hover {
+    background: rgba(0, 120, 215, 0.08);
+}
+
+.sticker-tab.active {
+    background: rgba(0, 120, 215, 0.14);
+    border-color: rgba(0, 120, 215, 0.28);
+    color: rgba(0, 35, 75, 0.95);
+    font-weight: 600;
+}
+
+.sticker-body {
+    overflow-y: auto;
+    padding: 10px 12px 12px;
+    min-height: 120px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.sticker-pack-row {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    flex-shrink: 0;
+}
+
+.sticker-pack-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    font-size: 12px;
+    background: rgba(0, 0, 0, 0.04);
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.sticker-pack-tab.active {
+    background: rgba(0, 120, 215, 0.14);
+    border-color: rgba(0, 120, 215, 0.35);
+}
+
+.sticker-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-content: flex-start;
+}
+
+.sticker-pick {
+    width: 64px;
+    height: 64px;
+    padding: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.03);
+    border: 1px solid rgba(0, 0, 0, 0.06);
+    cursor: pointer;
+    overflow: hidden;
+}
+
+.sticker-pick:hover {
+    background: rgba(0, 120, 215, 0.1);
+    border-color: rgba(0, 120, 215, 0.3);
+}
+
+.sticker-pick img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    display: block;
+}
+
+.sticker-thumb-fallback {
+    font-size: 11px;
+    color: rgba(0, 0, 0, 0.5);
+    font-family: 'Segoe UI', sans-serif;
+}
+
+.sticker-market-toolbar {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.sticker-market-toolbar .tfur-input {
+    flex: 1;
+    min-width: 0;
+    font-size: 13px;
+    padding: 5px 8px;
+}
+
+.sticker-market-toolbar select {
+    font-size: 12px;
+    padding: 5px 6px;
+    border: 2px solid rgba(0, 0, 0, 0.3);
+    background: rgba(255, 255, 255, 0.85);
+}
+
+.sticker-pack-card {
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    background: rgba(255, 255, 255, 0.55);
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.sticker-pack-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.sticker-pack-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: rgba(0, 27, 60, 0.95);
+}
+
+.sticker-pack-meta {
+    font-size: 11px;
+    color: rgba(0, 0, 0, 0.5);
+}
+
+.sticker-pack-desc {
+    font-size: 12px;
+    color: rgba(0, 0, 0, 0.62);
+    line-height: 1.5;
+    word-break: break-word;
+}
+
+.sticker-create-form {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    flex-wrap: wrap;
+    padding-bottom: 8px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.sticker-create-form .tfur-input {
+    flex: 1 1 120px;
+    min-width: 90px;
+    font-size: 12px;
+    padding: 5px 8px;
+}
+
+.sticker-item-cell {
+    position: relative;
+    width: 72px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+}
+
+.sticker-item-cell .sticker-pick {
+    width: 64px;
+    height: 64px;
+}
+
+.sticker-item-name {
+    font-size: 10px;
+    color: rgba(0, 0, 0, 0.55);
+    max-width: 72px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sticker-item-delete {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    width: 20px !important;
+    height: 20px !important;
+    padding: 0 !important;
+    min-width: 0 !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.9) !important;
+    border: 1px solid rgba(0, 0, 0, 0.15) !important;
+}
+
+.sticker-item-delete .btn-icon,
+.sticker-item-delete svg {
+    width: 12px !important;
+    height: 12px !important;
+}
+
+/* --- 通知头像 --- */
+.notify-row {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+}
+
+.notify-main {
+    flex: 1;
+    min-width: 0;
+}
+
+/* --- Markdown 在消息/论坛内的适配 --- */
+.message-bubble.md-content {
+    white-space: normal;
+}
+
+.message-bubble.md-content p:first-child {
+    margin-top: 0;
+}
+
+.message-bubble.md-content p:last-child {
+    margin-bottom: 0;
+}
+
+.message-quote.md-content,
+.message-forward.md-content {
+    white-space: normal;
+}
+
+.message-quote .sticker-inline-img,
+.message-forward .sticker-inline-img {
+    width: 24px;
+    height: 24px;
+}
+
+.group-hint .md-inline {
+    display: inline;
+}
+
+.group-hint .md-inline p {
+    display: inline;
+    margin: 0;
+}
+
+.post-detail-content.md-content {
+    white-space: normal;
+}
+
+.comment-content.md-content {
+    white-space: normal;
+}
+
+.notify-content.md-inline {
+    white-space: normal;
+}
+
+/* 模态框关闭按钮图标 */
+.modal-close-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* 论坛作者/评论头像 */
+.post-author-chip,
+.comment-author {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.post-author-chip .avatar,
+.comment-author .avatar {
+    width: 22px;
+    height: 22px;
+    font-size: 10px;
+}
+
+.notify-avatar .avatar {
+    width: 30px;
+    height: 30px;
+    font-size: 12px;
+}
+
+.notify-avatar {
+    flex-shrink: 0;
+    padding-top: 2px;
+}

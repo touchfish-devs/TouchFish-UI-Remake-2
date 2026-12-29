@@ -1,6 +1,7 @@
 // renderer.js
-import { UI, escapeHtml } from './js/general_ui.js';
+import { UI, escapeHtml, hydrateIcons } from './js/general_ui.js';
 import { initI18n, t, onLocaleChange, createLangSwitcher } from './i18n.js';
+import { initPreferences } from './js/prefs.js';
 
 /** 服务器配置键名映射 */
 const SERVER_KEYS = {
@@ -73,13 +74,45 @@ function getServerConfig(inputs, defaultTcpPort = DEFAULT_PORTS.tcp) {
 
 /**
  * 判断服务端响应是否成功
- * @param {string} data - 服务端响应数据
+ * @param {*} data - 服务端响应数据
  * @returns {Boolean} 是否成功
  */
 function isSuccessResponse(data) {
-    if (data === true) return true;
-    if (typeof data === 'string') return data.toLowerCase().includes('true');
-    return Boolean(data);
+    // 新版服务器登录成功返回 token 对象；注册/激活等接口仍返回「时间戳True」字符串
+    if (data && typeof data === 'object' && !Array.isArray(data)
+        && typeof data.token === 'string' && data.token.length > 0) {
+        return true;
+    }
+    if (typeof data !== 'string') return false;
+    return /^\d+(?:\.\d+)?true$/i.test(data.trim());
+}
+
+/**
+ * 遮蔽登录响应中的凭据，供本地诊断日志使用。
+ * @param {*} value - 解密后的登录响应
+ * @param {string} [fieldName] - 当前字段名
+ * @returns {*} 可安全输出到控制台的响应副本
+ */
+function sanitizeAuthResponse(value, fieldName = '') {
+    if (/(?:token|password|passwd|pwd|secret|authorization|cookie|credential|private.?key|api.?key)/i.test(fieldName)) {
+        return '[REDACTED]';
+    }
+    if (typeof value === 'string') {
+        if (/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(value)
+            || /^[A-Za-z0-9_-]{32,}$/.test(value)) {
+            return '[REDACTED]';
+        }
+        return value;
+    }
+    if (Array.isArray(value)) {
+        return value.map((item) => sanitizeAuthResponse(item));
+    }
+    if (value && typeof value === 'object') {
+        return Object.fromEntries(
+            Object.entries(value).map(([key, item]) => [key, sanitizeAuthResponse(item, key)])
+        );
+    }
+    return value;
 }
 
 /**
@@ -252,7 +285,7 @@ function initIndex() {
         }
 
         try {
-            const { apiBase } = getServerConfig(serverInputs);
+            const { apiBase, tcpPort } = getServerConfig(serverInputs);
             let uid = username;
 
             if (isNaN(username)) {
@@ -268,8 +301,12 @@ function initIndex() {
             }
 
             const response = await safeAuthRequest(
-                { type: 'login', apiBase, username: uid, password: pass },
+                { type: 'login', apiBase, username: uid, password: pass, tcpPort },
                 { showLoading: t('login.communicating'), suppressError: true }
+            );
+            console.info(
+                'Decrypted /auth/login response (sensitive values redacted):',
+                sanitizeAuthResponse(response?.data)
             );
 
             if (response.success && isSuccessResponse(response.data)) {
@@ -278,14 +315,26 @@ function initIndex() {
                     { suppressError: true }
                 );
                 if (serverinfo?.success) {
+                    const session = await window.electronAPI.sessionGet();
+                    if (!session?.success || !session.data?.authenticated) {
+                        await UI.uialert(t('login.loginFailed'), t('login.sessionFailed'));
+                        return;
+                    }
                     localStorage.setItem('last_username', uid);
                     location.href = 'chat.html';
                     return;
                 }
                 await UI.uialert(t('login.connectionFailed'), t('login.cannotReadInfo'));
             } else {
-                console.error('LOGIN:', response.data);
-                await UI.uialert(t('login.loginFailed'), escapeHtml(response.error) || t('login.wrongPassword'));
+                const documentedResult = typeof response.data === 'string'
+                    ? response.data.trim().match(/^\d+(?:\.\d+)?(true|false)$/i)
+                    : null;
+                const documentedFailure = documentedResult?.[1].toLowerCase() === 'false';
+                if (!documentedResult) {
+                    console.warn('LOGIN: server response does not match the documented timestamp+True/False format');
+                }
+                const message = response.error || t(documentedFailure ? 'login.wrongPassword' : 'login.unexpectedResponse');
+                await UI.uialert(t('login.loginFailed'), escapeHtml(message));
             }
         } catch (err) {
             await UI.uialert(t('common.error'), t('error.commFailed', {
@@ -300,6 +349,24 @@ function initIndex() {
     });
 
     // --- 初始化加载 ---
+    const tryAutoLogin = async () => {
+        try {
+            const sess = await window.electronAPI.sessionGet();
+            if (!sess?.success || !sess.data?.authenticated) return false;
+            UI.showLoading(t('login.communicating'));
+            const verify = await window.electronAPI.sessionVerify();
+            UI.hideLoading();
+            if (verify?.success && verify.valid) {
+                location.href = 'chat.html';
+                return true;
+            }
+        } catch (err) {
+            UI.hideLoading();
+            console.warn('自动登录检查失败:', err);
+        }
+        return false;
+    };
+
     const runOnLoad = async () => {
         if (month === 4 && day === 1) {
             renderYrjDate();
@@ -307,6 +374,7 @@ function initIndex() {
             loginCard.style.display = 'none';
             idonotknow.style.display = 'block';
         } else {
+            if (await tryAutoLogin()) return;
             UI.showLoading(t('login.loadingConfig'));
             let count = parseInt(localStorage.getItem('TFUR_use_count') || '0', 10);
             const hasSkipped = localStorage.getItem('TFUR_skip_guide') === 'true';
@@ -518,8 +586,6 @@ function initReg() {
             }));
         }
     });
-
-    createLangSwitcher();
 }
 
 
@@ -584,180 +650,7 @@ function initWelcome() {
     createLangSwitcher();
 }
 
-// chat.html
-
-/**
- * chat.html 导航栏图标
- */
-const NAV_ITEMS = [
-    {
-        id: 'nav-chat',
-        icon: 'chat',
-        sidebar: 'chat-sidebar'
-    },
-    {
-        id: 'nav-contacts',
-        icon: 'people',
-        sidebar: 'contacts-sidebar'
-    },
-    {
-        id: 'nav-alert',
-        icon: 'alert',
-        sidebar: 'alert-sidebar'
-    },
-    {
-        id: 'nav-forums',
-        icon: 'chat_bubbles_question',
-        sidebar: 'forums-sidebar'
-    },
-    {
-        id: 'nav-info',
-        icon: 'info',
-        sidebar: 'info-sidebar'
-    },
-];
-/** 是否移除未选择那一行字 */
-let masterBgRemoved = false;
-
-/**
- * 关于侧栏列表
- */
-const SIDEBAR_ABOUT = [
-    'info-side-ver', 'info-side-license', 'info-side-credits',
-];
-
-/**
- * 切换导航栏激活状态
- * @param {string} activeId - 当前被点击的元素ID
- */
-async function setActiveNav(activeId) {
-    const aboutMain = document.querySelector('.about-main');
-    const chatMain = document.querySelector('.chat-main');
-    const unselectedMain = document.querySelector('.unselected-main');
-    const detailBackground = document.getElementById('detail-background');
-    if (detailBackground) {
-        detailBackground.classList.add('unshown');
-    }
-
-    const isInfoNav = activeId === 'nav-info';
-    if (aboutMain) aboutMain.classList.toggle('unshown', !isInfoNav);
-    if (chatMain) chatMain.classList.toggle('unshown', isInfoNav);
-    if (unselectedMain) {
-        if (isInfoNav) unselectedMain.classList.add('unshown');
-        else if (chatMain && chatMain.classList.contains('unshown')) unselectedMain.classList.remove('unshown');
-    }
-
-    const updates = NAV_ITEMS.map(async (item) => {
-        const el = document.getElementById(item.id);
-        const sidebarEl = document.getElementById(item.sidebar);
-        if (!el) return;
-
-        const isActive = item.id === activeId;
-
-        const style = isActive ? "filled" : "regular";
-        el.innerHTML = await UI.getIcon(item.icon, 24, style);
-        el.classList.toggle('active', isActive);
-        sidebarEl.classList.toggle('active', isActive);
-        sidebarEl.classList.toggle('unshown', !isActive);
-        if (!masterBgRemoved) {
-            masterBgRemoved = true;
-            try {
-                document.getElementById('background').classList.remove('active');
-                document.getElementById('background').classList.add('unshown');
-            } catch (err) { console.log('严肃移除未选择背景'); }
-        }
-    });
-
-    await Promise.all(updates);
-}
-
-/**
- * 切换通用无图标栏激活状态
- * @param {string} activeId - 当前被点击的元素ID
- * @param {string []} allIds - 所有元素ID
- */
-function setActiveSidebar(activeId, allIds) {
-    const allSidebars = allIds;
-    allSidebars.forEach((sidebar) => {
-        const el = document.getElementById(sidebar);
-        if (!el) return;
-        const isActive = el.id === activeId;
-        el.classList.toggle('active', isActive);
-    });
-}
-
-/**
- * 关于页内容渲染
- */
-const ABOUT_TEMPLATES = {
-    'info-side-ver': 'about-template-version',
-    'info-side-license': 'about-template-license',
-    'info-side-credits': 'about-template-credits',
-};
-
-async function renderAboutPanel(activeId) {
-    const contentEl = document.getElementById('about-content');
-    const titleEl = document.getElementById('current-about-title');
-    if (!contentEl || !titleEl) return;
-
-    const activeEl = document.getElementById(activeId);
-    const label = activeEl?.textContent?.trim() || '关于';
-    titleEl.textContent = label;
-    setActiveSidebar(activeId, SIDEBAR_ABOUT);
-
-    const templateId = ABOUT_TEMPLATES[activeId] || ABOUT_TEMPLATES['info-side-ver'];
-    const template = document.getElementById(templateId);
-    if (!(template instanceof HTMLTemplateElement)) {
-        console.error(`关于页模板未找到: ${templateId}`);
-        return;
-    }
-
-    const content = template.content.cloneNode(true);
-    const appName = content.querySelector('[data-about-app-name]');
-    if (appName) appName.textContent = t('app.name');
-    const appVersion = content.querySelector('[data-about-version]');
-    if (appVersion) appVersion.textContent = await getAppVer() || 'unknown';
-    contentEl.replaceChildren(content);
-}
-
-async function initChat() {
-    // TODO: 发版前删除
-    //await UI.uialert(t('chat.notDoneTitle'), t('chat.notDoneMsg'));
-    document.getElementById("nav-settings").innerHTML = await UI.getIcon("settings", 24);
-
-    document.getElementById('about-content')?.addEventListener('click', (event) => {
-        if (!(event.target instanceof Element)) return;
-        const outLink = event.target.closest('.out-link');
-        if (!outLink) return;
-        UI.aalert(outLink.dataset.url);
-    });
-
-    const initPromises = NAV_ITEMS.map(async (item) => {
-        const el = document.getElementById(item.id);
-        if (!el) return;
-        el.innerHTML = await UI.getIcon(item.icon, 24, "regular");
-
-        bindClick(item.id, async () => {
-            await setActiveNav(item.id);
-            if (item.id === 'nav-info') {
-                await renderAboutPanel('info-side-ver');
-            }
-        });
-    });
-
-    const aboutPromises = SIDEBAR_ABOUT.map(async (id) => {
-        const el = document.getElementById(id);
-        if (!el) return;
-
-        bindClick(id, async () => {
-            await renderAboutPanel(id);
-        });
-    });
-
-    await Promise.all(initPromises);
-    await Promise.all(aboutPromises);
-    await renderAboutPanel('info-side-ver');
-}
+// chat.html 相关逻辑位于 ./js/chat.js
 
 /**
  * debug.html
@@ -783,18 +676,133 @@ const pageInits = {
     index: initIndex,
     reg: initReg,
     welcome: initWelcome,
-    chat: initChat,
     debug: initDebug,
+    chat: async () => {
+        const mod = await import('./js/chat.js');
+        await mod.initChat();
+    },
+    settings: async () => {
+        const mod = await import('./js/settings.js');
+        await mod.initSettings();
+    },
+    admin: async () => {
+        const mod = await import('./js/settings.js');
+        await mod.initSettings();
+    },
+    profile: async () => {
+        const mod = await import('./js/profile.js');
+        await mod.initProfile();
+    },
 };
 
 const page = document.body.dataset.page;
 
+initPreferences();
 await initI18n();
+hydrateIcons(document);
+
+// 头像加载失败时隐藏图片，露出文字头像占位
+document.addEventListener('error', (e) => {
+    const target = e.target;
+    if (target && target.tagName === 'IMG' && target.dataset && target.dataset.avatar === '1') {
+        target.style.display = 'none';
+    }
+}, true);
 
 if (pageInits[page]) {
     pageInits[page]();
 } else {
     console.warn(`renderer.js: 未识别的页面 data-page="${page}"`);
+}
+
+// ============================================================
+// 登录状态实时监测（仅登录后页面）
+// ============================================================
+
+/** 需要登录才能访问的页面 */
+const PROTECTED_PAGES = new Set(['chat', 'settings', 'profile']);
+
+/** 是否已被服务端判定为退出登录 / 会话失效 */
+let sessionExpiredHandling = false;
+/** 进行中的登录状态检查（避免并发重复请求） */
+let sessionCheckPromise = null;
+/** 上次服务端校验时间（毫秒），进行节流 */
+let lastSessionVerifyAt = 0;
+/** 服务端校验最小间隔（毫秒） */
+const SESSION_VERIFY_INTERVAL_MS = 1500;
+
+// 用户主动退出登录时（tf_api.clearSession）避免误报「登录已失效」
+window.addEventListener('tfur-session-cleared', () => {
+    sessionExpiredHandling = true;
+});
+
+/**
+ * 处理登录状态失效：清理本地会话并回到登录页
+ * @returns {Promise<void>}
+ */
+async function handleSessionExpired() {
+    if (sessionExpiredHandling) return;
+    sessionExpiredHandling = true;
+    try {
+        await window.electronAPI.sessionClear();
+    } catch (err) {
+        console.warn('清理失效会话失败:', err);
+    }
+    try {
+        await UI.uialert(t('session.expiredTitle'), t('session.expiredMessage'));
+    } catch { /* ignore */ }
+    location.href = 'index.html';
+}
+
+/**
+ * 检查当前登录状态：每次点击先查本地会话，再按节流间隔向服务端确认
+ * @returns {Promise<void>}
+ */
+async function checkSessionAlive() {
+    if (!PROTECTED_PAGES.has(page) || sessionExpiredHandling) return;
+    if (sessionCheckPromise) return sessionCheckPromise;
+
+    sessionCheckPromise = (async () => {
+        try {
+            const sess = await window.electronAPI.sessionGet();
+            if (!sess?.success || !sess.data?.authenticated) {
+                await handleSessionExpired();
+                return;
+            }
+            const now = Date.now();
+            if (now - lastSessionVerifyAt < SESSION_VERIFY_INTERVAL_MS) return;
+            const verify = await window.electronAPI.sessionVerify();
+            lastSessionVerifyAt = Date.now();
+            // 会话在用户操作中被主动切换/清除时不提示失效
+            if (verify?.success && verify.valid === false && verify.reason !== 'session_changed') {
+                await handleSessionExpired();
+            }
+        } catch (err) {
+            console.warn('登录状态检查失败:', err);
+        }
+    })();
+
+    try {
+        await sessionCheckPromise;
+    } finally {
+        sessionCheckPromise = null;
+    }
+}
+
+if (PROTECTED_PAGES.has(page)) {
+    document.addEventListener('click', () => {
+        checkSessionAlive();
+    }, true);
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) checkSessionAlive();
+    });
+    try {
+        window.electronAPI.onSessionExpired(() => {
+            handleSessionExpired();
+        });
+    } catch (err) {
+        console.warn('注册登录失效监听失败:', err);
+    }
 }
 
 console.log(

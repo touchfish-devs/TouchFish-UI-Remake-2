@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="css/general_ui.css">
+    <title>TouchFish UI Remake 2 - 管理</title>
+    <style>
+        body {
+            background: #0078d7 url('assets/images/default_bg.jpg') center/cover;
+            margin: 0;
+            min-height: 100vh;
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        .settings-card {
+            width: 100%;
+            height: 100vh;
+            box-sizing: border-box;
+            display: grid;
+            grid-template-columns: 220px minmax(0, 1fr);
+            grid-template-rows: auto minmax(0, 1fr);
+            padding: 20px 24px;
+            gap: 0 20px;
+        }
+
+        .settings-header {
+            grid-column: 1 / -1;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 14px;
+        }
+
+        .settings-header h2 {
+            margin: 0;
+            font-weight: 300;
+        }
+
+        .settings-tabs {
+            grid-column: 1;
+            grid-row: 2;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            border-right: 1px solid rgba(0, 0, 0, 0.12);
+            padding: 8px 12px 0 0;
+        }
+
+        .settings-tab {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 14px;
+            border: 1px solid transparent;
+            background: transparent;
+            cursor: pointer;
+        }
+
+        .settings-tab.active {
+            background: rgba(255, 255, 255, 0.65);
+            border-color: rgba(0, 0, 0, 0.12);
+            font-weight: 600;
+        }
+
+        .settings-body {
+            grid-column: 2;
+            grid-row: 2;
+            min-width: 0;
+            overflow-y: auto;
+        }
+
+        .settings-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .admin-toolbar,
+        .admin-toolbar-actions,
+        .admin-form-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .admin-toolbar {
+            justify-content: space-between;
+        }
+
+        .admin-user-form,
+        .admin-user-list,
+        .root-settings-form {
+            border: 1px solid rgba(0, 0, 0, 0.09);
+            background: rgba(255, 255, 255, 0.4);
+            padding: 12px 14px;
+        }
+
+        .admin-form-title,
+        .section-heading {
+            font-weight: 600;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px 14px;
+        }
+
+        .form-field {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .form-field-wide {
+            grid-column: 1 / -1;
+        }
+
+        .admin-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .admin-table th,
+        .admin-table td {
+            padding: 8px;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+            text-align: left;
+        }
+
+        .admin-pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .root-settings-form {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px 14px;
+        }
+
+        .root-field {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .root-field.checkbox-field {
+            flex-direction: row;
+            align-items: center;
+        }
+    </style>
+</head>
+
+<body data-page="admin">
+    <div class="settings-card acrylic" id="settings-card">
+        <div class="settings-header">
+            <h2 data-i18n="chat.nav.admin">管理员</h2>
+            <button class="tfur-button primary icon-text-btn" id="settings-back-btn">
+                <span class="btn-icon" data-icon="arrow_left" data-icon-size="16"></span>
+                <span data-i18n="settings.backToChat">返回聊天</span>
+            </button>
+        </div>
+
+        <div class="settings-tabs" id="settings-tabs">
+            <button class="settings-tab icon-text-btn" type="button" data-settings-tab="admin">
+                <span class="btn-icon" data-icon="people" data-icon-size="16"></span>
+                <span data-i18n="settings.tab.admin">用户管理</span>
+            </button>
+            <button class="settings-tab icon-text-btn unshown" type="button" data-settings-tab="root">
+                <span class="btn-icon" data-icon="shield_settings" data-icon-size="16"></span>
+                <span data-i18n="settings.tab.root">服务器设置</span>
+            </button>
+        </div>
+
+        <div class="settings-body">
+            <div id="settings-panel-admin" class="settings-panel unshown">
+                <div class="admin-toolbar">
+                    <div class="section-heading" data-i18n="admin.usersTitle">用户管理</div>
+                    <div class="admin-toolbar-actions">
+                        <button class="tfur-button small primary icon-text-btn" id="admin-new-user-btn" type="button">
+                            <span class="btn-icon" data-icon="add" data-icon-size="16"></span>
+                            <span data-i18n="admin.newUser">新建用户</span>
+                        </button>
+                        <button class="tfur-button small icon-text-btn" id="admin-refresh-btn" type="button">
+                            <span class="btn-icon" data-icon="arrow_clockwise" data-icon-size="16"></span>
+                            <span data-i18n="admin.refresh">刷新</span>
+                        </button>
+                    </div>
+                </div>
+                <div id="admin-user-form-wrap" class="admin-user-form unshown">
+                    <div class="admin-form-title" id="admin-form-title"></div>
+                    <div class="form-grid">
+                        <div class="form-field"><label data-i18n="admin.username">用户名</label><input id="admin-field-username" class="tfur-input" type="text"></div>
+                        <div class="form-field"><label data-i18n="admin.password">密码</label><input id="admin-field-password" class="tfur-input" type="password"></div>
+                        <div class="form-field"><label data-i18n="admin.email">邮箱</label><input id="admin-field-email" class="tfur-input" type="text"></div>
+                        <div class="form-field"><label data-i18n="admin.auth">权限</label><select id="admin-field-auth" class="tfur-input"></select></div>
+                        <div class="form-field"><label data-i18n="admin.sign">个性签名</label><input id="admin-field-sign" class="tfur-input" type="text"></div>
+                        <div class="form-field form-field-wide"><label data-i18n="admin.introduction">个人简介</label><textarea id="admin-field-intro" class="tfur-input"></textarea></div>
+                    </div>
+                    <div class="form-error" id="admin-form-error"></div>
+                    <div class="admin-form-actions">
+                        <button class="tfur-button small" id="admin-cancel-user-btn" type="button" data-i18n="ui.cancel">取消</button>
+                        <button class="tfur-button small primary" id="admin-save-user-btn" type="button" data-i18n="admin.save">保存</button>
+                    </div>
+                </div>
+                <div id="admin-user-list" class="admin-user-list"></div>
+                <div class="admin-pagination">
+                    <button class="tfur-button small" id="admin-prev-page" type="button"><span class="btn-icon" data-icon="chevron_left" data-icon-size="16"></span></button>
+                    <span class="muted-text" id="admin-page-info"></span>
+                    <button class="tfur-button small" id="admin-next-page" type="button"><span class="btn-icon" data-icon="chevron_right" data-icon-size="16"></span></button>
+                </div>
+            </div>
+
+            <div id="settings-panel-root" class="settings-panel unshown">
+                <div class="section-heading" data-i18n="admin.serverSettingsTitle">服务器设置</div>
+                <div id="root-settings-form" class="root-settings-form"></div>
+                <div class="admin-form-actions">
+                    <button class="tfur-button icon-text-btn" id="root-refresh-btn" type="button"><span class="btn-icon" data-icon="arrow_clockwise" data-icon-size="16"></span><span data-i18n="admin.refresh">刷新</span></button>
+                    <button class="tfur-button primary icon-text-btn" id="root-save-btn" type="button"><span class="btn-icon" data-icon="checkmark" data-icon-size="16"></span><span data-i18n="admin.saveServerSettings">保存服务器设置</span></button>
+                </div>
+                <div class="form-error" id="root-settings-error"></div>
+            </div>
+        </div>
+    </div>
+    <script type="module" src="renderer.js"></script>
+</body>
+
+</html>

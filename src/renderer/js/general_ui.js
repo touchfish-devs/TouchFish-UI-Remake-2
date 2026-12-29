@@ -1,5 +1,9 @@
 // general_ui.js
 import { t } from '../i18n.js';
+import { openExternal } from './tf_api.js';
+
+/** Fluent UI 图标 SVG 缓存 */
+const iconCache = new Map();
 
 /**
  * 转义 HTML 特殊字符，防止用户/服务器返回内容被当作 HTML 注入（XSS）
@@ -146,14 +150,16 @@ export const UI = {
      */
     async aalert(uri) {
         return new Promise((resolve) => {
+            const safeUri = escapeHtml(uri);
             const overlay = document.createElement('div');
             overlay.className = 'tfur-dialog-overlay';
             overlay.innerHTML = `
                 <div class="tfur-dialog">
                     <div class="tfur-dialog-title">${t('ui.openLinkTitle')}</div>
-                    <div class="tfur-dialog-content-link" style="margin: 10px 0; padding: 10px;">${uri}</div>
+                    <div class="tfur-dialog-content-link" style="margin: 10px 0; padding: 10px;">${safeUri}</div>
                     <div class="tfur-dialog-buttons">
                         <button class="tfur-button btn-copy">${t('ui.copyLink')}</button>
+                        <button class="tfur-button btn-open">${t('ui.openInBrowser')}</button>
                         <button class="tfur-button primary tfur-dialog-btn btn-ok">${t('ui.ok')}</button>
                     </div>
                 </div>
@@ -167,6 +173,13 @@ export const UI = {
                 } catch (err) {
                     console.error("复制链接失败:", err);
                     this.uialert(t('common.error'), t('ui.copyFailed'));
+                }
+            };
+
+            overlay.querySelector('.btn-open').onclick = async () => {
+                const opened = await openExternal(uri);
+                if (!opened) {
+                    await this.uialert(t('common.error'), t('ui.openLinkFailed'));
                 }
             };
 
@@ -185,12 +198,40 @@ export const UI = {
      * @returns {Promise<string>} SVG 字符串，加载失败返回空字符串
      */
     async getIcon(name, size = 24, mode = "regular") {
+        const key = `${name}_${size}_${mode}`;
+        if (iconCache.has(key)) return iconCache.get(key);
         try {
-            const response = await fetch(`../../node_modules/@fluentui/svg-icons/icons/${name}_${size}_${mode}.svg`);
-            return await response.text();
+            const response = await fetch(`../../node_modules/@fluentui/svg-icons/icons/${key}.svg`);
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            const svg = await response.text();
+            iconCache.set(key, svg);
+            return svg;
         } catch (e) {
             console.error("加载图标失败:", name);
             return "";
         }
     },
 };
+
+/**
+ * 把页面中所有带 data-icon 的元素填充为 Fluent UI SVG 图标
+ * @param {ParentNode} [root=document] - 搜索根节点
+ * @param {number} [defaultSize=24] - 默认图标尺寸
+ * @returns {Promise<void>}
+ */
+export async function hydrateIcons(root = document, defaultSize = 24) {
+    if (!root || typeof root.querySelectorAll !== 'function') return;
+    const elements = [...root.querySelectorAll('[data-icon]')];
+    await Promise.all(elements.map(async (el) => {
+        const name = el.getAttribute('data-icon');
+        if (!name || el.dataset.iconReady === '1') return;
+        const size = parseInt(el.getAttribute('data-icon-size') || '', 10) || defaultSize;
+        const mode = el.getAttribute('data-icon-mode') === 'filled' ? 'filled' : 'regular';
+        el.dataset.iconReady = '1';
+        const svg = await UI.getIcon(name, size, mode);
+        if (svg) {
+            el.innerHTML = svg;
+            el.classList.add('has-icon');
+        }
+    }));
+}

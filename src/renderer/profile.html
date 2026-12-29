@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <script type="importmap">
+        {
+            "imports": {
+                "linkify-it": "../../node_modules/linkify-it/index.mjs",
+                "mdurl": "../../node_modules/mdurl/index.mjs",
+                "punycode.js": "../../node_modules/punycode.js/punycode.es6.js",
+                "uc.micro": "../../node_modules/uc.micro/index.mjs",
+                "entities": "../../node_modules/entities/lib/esm/index.js"
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="css/general_ui.css">
+    <link rel="stylesheet" href="css/markdown.css">
+    <link rel="stylesheet" href="../../node_modules/katex/dist/katex.min.css">
+    <link rel="stylesheet" href="../../node_modules/highlight.js/styles/github-dark.min.css">
+    <link rel="stylesheet" href="css/profile.css">
+    <title>TouchFish UI Remake 2 - 用户资料</title>
+</head>
+
+<body data-page="profile">
+    <div class="profile-page">
+        <div class="profile-topbar">
+            <button class="icon-btn" id="profile-back-btn" type="button" title="返回"><span class="btn-icon" data-icon="arrow_left" data-icon-size="20"></span></button>
+            <div class="profile-topbar-title" data-i18n="profile.title">用户资料</div>
+            <div style="width:28px;"></div>
+        </div>
+        <div class="profile-card acrylic" id="profile-card">
+            <div class="profile-loading" data-i18n="common.loading">加载中</div>
+        </div>
+    </div>
+    <script type="module" src="renderer.js"></script>
+</body>
+
+</html>

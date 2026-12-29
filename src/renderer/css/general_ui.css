@@ -385,3 +385,81 @@ input[type="password"]:focus,
     transform: rotate(180deg);
     font-family: "Segoe UI Light", sans-serif;
 }
+
+/* Fluent UI 图标占位 */
+.btn-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    vertical-align: middle;
+    flex-shrink: 0;
+}
+
+.btn-icon svg {
+    width: 18px;
+    height: 18px;
+    display: block;
+    fill: currentColor;
+}
+
+.back-link .btn-icon svg {
+    fill: currentColor;
+}
+
+.nav-btn .btn-icon {
+    margin-left: 4px;
+}
+
+/* 通用头像 */
+.avatar {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 600;
+    font-family: 'Segoe UI', sans-serif;
+    background: var(--tfur-blue);
+    user-select: none;
+}
+
+.avatar.small {
+    width: 28px;
+    height: 28px;
+    font-size: 12px;
+}
+
+.avatar-text {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    position: relative;
+    z-index: 1;
+}
+
+.avatar-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: 2;
+    display: block;
+}
+
+.avatar[data-profile-uid] {
+    cursor: pointer;
+}
+
+.avatar[data-profile-uid]:hover {
+    filter: brightness(1.08);
+}
