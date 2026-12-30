@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, dialog, Menu, shell, Notification, session, safeStorage } from 'electron';
+import { app, BrowserWindow, ipcMain, dialog, Menu, shell, Notification, session, safeStorage, clipboard } from 'electron';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
@@ -17,6 +17,9 @@ let mainWind = null;
 
 /** 当前显示的桌面通知（防止被回收） */
 const activeNotifications = new Set();
+
+/** 渲染进程同步过来的右键菜单文案（随应用语言变化） */
+let contextMenuLabels = null;
 
 /** TFV5 WebSocket 实时连接 */
 const chatSocket = new ChatSocket({
@@ -162,6 +165,54 @@ function configureSessionPersistence() {
     });
 }
 
+/**
+ * 获取全局右键菜单文案（优先使用渲染进程同步的国际化文案）
+ * @returns {{cut: string, copy: string, paste: string, selectAll: string}}
+ */
+function getContextMenuLabels() {
+    const isZh = (app.getLocale() || '').toLowerCase().startsWith('zh');
+    const fallback = isZh
+        ? { cut: '剪切', copy: '复制', paste: '粘贴', selectAll: '全选' }
+        : { cut: 'Cut', copy: 'Copy', paste: 'Paste', selectAll: 'Select All' };
+    const custom = contextMenuLabels || {};
+    return {
+        cut: custom.cut || fallback.cut,
+        copy: custom.copy || fallback.copy,
+        paste: custom.paste || fallback.paste,
+        selectAll: custom.selectAll || fallback.selectAll,
+    };
+}
+
+/**
+ * 为 webContents 绑定全局右键菜单（复制/全选，可编辑区域额外提供剪切/粘贴）
+ * @param {Electron.WebContents} webContents
+ */
+function attachContextMenu(webContents) {
+    webContents.on('context-menu', (event, params) => {
+        const labels = getContextMenuLabels();
+        const flags = params.editFlags || {};
+        const template = [];
+        if (params.isEditable) {
+            template.push(
+                { role: 'cut', label: labels.cut, enabled: Boolean(flags.canCut) },
+                { role: 'copy', label: labels.copy, enabled: Boolean(flags.canCopy) },
+                { role: 'paste', label: labels.paste, enabled: Boolean(flags.canPaste) },
+                { type: 'separator' },
+                { role: 'selectAll', label: labels.selectAll, enabled: flags.canSelectAll !== false }
+            );
+        } else {
+            template.push(
+                { role: 'copy', label: labels.copy, enabled: Boolean(flags.canCopy) || Boolean(params.selectionText) },
+                { type: 'separator' },
+                { role: 'selectAll', label: labels.selectAll, enabled: flags.canSelectAll !== false }
+            );
+        }
+        const win = BrowserWindow.fromWebContents(webContents) || mainWind;
+        if (!win || win.isDestroyed()) return;
+        Menu.buildFromTemplate(template).popup({ window: win });
+    });
+}
+
 function createWindow() {
     const iconPath = path.join(__dirname, "../renderer/assets/images/TouchFishUR.ico");
 
@@ -194,6 +245,7 @@ function createWindow() {
         }
     });
 
+    attachContextMenu(mainWind.webContents);
     mainWind.loadFile(path.join(__dirname, '../renderer/index.html'));
 
     mainWind.on('closed', () => {
@@ -234,6 +286,27 @@ app.on('window-all-closed', () => {
 ipcMain 函数
 ==================================================
 */
+
+/** 接收渲染进程同步的右键菜单文案 */
+ipcMain.on('context-menu-labels', (event, labels) => {
+    if (!labels || typeof labels !== 'object') return;
+    contextMenuLabels = {
+        cut: String(labels.cut || ''),
+        copy: String(labels.copy || ''),
+        paste: String(labels.paste || ''),
+        selectAll: String(labels.selectAll || ''),
+    };
+});
+
+/** 写入系统剪贴板 */
+ipcMain.handle('clipboard-write', async (event, text) => {
+    try {
+        clipboard.writeText(String(text ?? ''));
+        return { success: true };
+    } catch (error) {
+        return { success: false, error: error.message };
+    }
+});
 
 ipcMain.handle('auth-request', async (event, payload) => {
     const { type, apiBase, username, password, email, hash, captcha_stamp, captcha_code, uid, activateCode, tcpPort } = payload;

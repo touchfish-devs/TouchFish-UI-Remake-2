@@ -1,6 +1,6 @@
 // src/renderer/js/settings.js
 import { UI, escapeHtml, hydrateIcons } from './general_ui.js';
-import { t, onLocaleChange, getCurrentLocale, setLocaleAndPersist } from '../i18n.js';
+import { t, onLocaleChange, getCurrentLocale, setLocaleAndPersist, AVAILABLE_LOCALES } from '../i18n.js';
 import {
     loadSession, clearSession, apiSecret, apiPublic, isTrueValue,
     errorToMessageKey, wsErrorKey, uploadUserAvatar, updateSessionPassword,
@@ -12,11 +12,6 @@ import {
     getFontStack, getNotificationsEnabled, setNotificationsEnabled,
     getMessageCacheEnabled, setMessageCacheEnabled,
 } from './prefs.js';
-
-const AVAILABLE_LOCALES = [
-    { id: 'zh-CN', nameKey: 'lang.name.zh-CN' },
-    { id: 'en', nameKey: 'lang.name.en' },
-];
 
 const settingsState = {
     session: null,
@@ -106,6 +101,21 @@ function setMessage(elId, text, isSuccess = false) {
     el.textContent = text || '';
 }
 
+/**
+ * 更新滑动条已填充进度的 CSS 变量，用于自定义轨道样式
+ * @param {HTMLInputElement|null} input - range 输入框
+ */
+function updateRangeFill(input) {
+    if (!input) return;
+    const min = Number(input.min);
+    const max = Number(input.max);
+    const value = Number(input.value);
+    const lo = Number.isFinite(min) ? min : 0;
+    const hi = Number.isFinite(max) ? max : 100;
+    const pct = hi > lo ? ((Number(value) - lo) / (hi - lo)) * 100 : 0;
+    input.style.setProperty('--tfur-range-progress', `${Math.max(0, Math.min(100, Number.isFinite(pct) ? pct : 0))}%`);
+}
+
 function updateFontPreview() {
     const preview = byId('font-preview');
     if (!preview) return;
@@ -122,6 +132,7 @@ function updateFontPreview() {
     preview.style.fontFamily = getFontStack(settings);
     preview.style.fontSize = `${settings.size}px`;
     if (sizeValue) sizeValue.textContent = `${settings.size}px`;
+    updateRangeFill(sizeInput);
 }
 
 function renderProfileAvatar() {

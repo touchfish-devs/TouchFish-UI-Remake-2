@@ -183,6 +183,125 @@ input[type="password"]:focus,
     background: #fff;
 }
 
+/* --- 复选框 --- */
+input[type="checkbox"] {
+    -webkit-appearance: none;
+    appearance: none;
+    position: relative;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    flex-shrink: 0;
+    background-color: rgba(255, 255, 255, 0.78);
+    border: 2px solid rgba(0, 0, 0, 0.45);
+    transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    cursor: pointer;
+}
+
+input[type="checkbox"]:hover {
+    border-color: var(--tfur-blue);
+}
+
+input[type="checkbox"]:focus-visible {
+    outline: none;
+    border-color: var(--tfur-blue);
+    box-shadow: 0 0 0 2px rgba(0, 120, 215, 0.25);
+}
+
+input[type="checkbox"]:checked {
+    background-color: var(--tfur-blue);
+    border-color: var(--tfur-blue);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23ffffff' d='M13.86 3.66a.5.5 0 0 1-.02.7l-7.93 7.48a.6.6 0 0 1-.84-.02L2.4 9.1a.5.5 0 0 1 .72-.7l2.4 2.44 7.65-7.2a.5.5 0 0 1 .7.02Z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 12px 12px;
+}
+
+input[type="checkbox"]:active {
+    filter: brightness(0.95);
+}
+
+input[type="checkbox"]:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* --- 滑动条 --- */
+input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 20px;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+    --tfur-range-progress: 0%;
+}
+
+input[type="range"]::-webkit-slider-runnable-track {
+    height: 4px;
+    background: linear-gradient(
+        to right,
+        var(--tfur-blue) 0 var(--tfur-range-progress),
+        rgba(0, 0, 0, 0.18) var(--tfur-range-progress) 100%
+    );
+    border: none;
+    border-radius: 0;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    margin-top: -5px;
+    background: #fff;
+    border: 2px solid var(--tfur-blue);
+    border-radius: 0;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.5);
+    transition: background-color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+}
+
+input[type="range"]:hover::-webkit-slider-thumb {
+    background: var(--tfur-blue);
+    box-shadow: 0 0 0 3px rgba(0, 120, 215, 0.18);
+}
+
+input[type="range"]:active::-webkit-slider-thumb {
+    background: var(--tfur-blue);
+    transform: scale(0.92);
+}
+
+input[type="range"]:focus-visible {
+    outline: none;
+}
+
+input[type="range"]:focus-visible::-webkit-slider-thumb {
+    box-shadow: 0 0 0 3px rgba(0, 120, 215, 0.3);
+}
+
+input[type="range"]:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+input[type="range"]::-moz-range-track {
+    height: 4px;
+    background: rgba(0, 0, 0, 0.18);
+    border: none;
+}
+
+input[type="range"]::-moz-range-progress {
+    height: 4px;
+    background: var(--tfur-blue);
+}
+
+input[type="range"]::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    background: #fff;
+    border: 2px solid var(--tfur-blue);
+}
+
 /* --- 进度条 --- */
 
 .loading-overlay {

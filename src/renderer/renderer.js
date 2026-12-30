@@ -701,6 +701,23 @@ initPreferences();
 await initI18n();
 hydrateIcons(document);
 
+// 同步主进程全局右键菜单文案，并随语言切换更新
+function syncContextMenuLabels() {
+    try {
+        if (!window.electronAPI?.setContextMenuLabels) return;
+        window.electronAPI.setContextMenuLabels({
+            cut: t('contextMenu.cut'),
+            copy: t('contextMenu.copy'),
+            paste: t('contextMenu.paste'),
+            selectAll: t('contextMenu.selectAll'),
+        });
+    } catch (err) {
+        console.warn('同步右键菜单文案失败:', err);
+    }
+}
+syncContextMenuLabels();
+onLocaleChange(syncContextMenuLabels);
+
 // 头像加载失败时隐藏图片，露出文字头像占位
 document.addEventListener('error', (e) => {
     const target = e.target;

@@ -2,6 +2,7 @@
 // Markdown + KaTeX + 贴图代码渲染（用于所有用户文本）
 import MarkdownIt from '../../../node_modules/markdown-it/index.mjs';
 import katex from '../../../node_modules/katex/dist/katex.mjs';
+import { pinyin } from '../../../node_modules/pinyin-pro/dist/index.mjs';
 import { apiPublic, getSession } from './tf_api.js';
 import { UI } from './general_ui.js';
 import { hydrateCodeBlocks } from './code_highlight.js';
@@ -235,6 +236,128 @@ export function renderMarkdown(text) {
         console.warn('Markdown 渲染失败:', err);
         return `<p>${md.utils.escapeHtml(source)}</p>`;
     }
+}
+
+/** 匹配中文汉字连续片段 */
+const PINYIN_HAN_RE = /\p{Script=Han}+/gu;
+
+/**
+ * 仅把中文汉字片段转换为无声调拼音，英文、数字、标点原样保留
+ * @param {string} text
+ * @returns {string}
+ */
+function hanToPinyinText(text) {
+    return String(text ?? '').replace(PINYIN_HAN_RE, (run) => {
+        try {
+            const result = pinyin(run, { toneType: 'none' });
+            return typeof result === 'string' ? result.trim() : run;
+        } catch {
+            return run;
+        }
+    });
+}
+
+/**
+ * 生成拼音视图中的行内 HTML：中文转拼音，保留行内代码、数学公式、贴图、链接等特殊内容
+ * @param {Array<Object>} children - markdown-it inline 子 token
+ * @returns {string}
+ */
+function renderPinyinInline(children = []) {
+    let html = '';
+    let linkHref = null;
+    for (const token of children) {
+        switch (token.type) {
+            case 'text':
+                html += md.utils.escapeHtml(hanToPinyinText(token.content));
+                break;
+            case 'code_inline':
+                html += `<code class="pinyin-special pinyin-inline-code">${md.utils.escapeHtml(token.content)}</code>`;
+                break;
+            case 'math_inline':
+                html += `<span class="pinyin-special pinyin-math">${md.utils.escapeHtml(token.content)}</span>`;
+                break;
+            case 'sticker':
+                html += `<span class="pinyin-special">${md.utils.escapeHtml(token.content)}</span>`;
+                break;
+            case 'mention':
+                html += md.utils.escapeHtml(hanToPinyinText(token.content));
+                break;
+            case 'softbreak':
+            case 'hardbreak':
+                html += '\n';
+                break;
+            case 'image': {
+                const label = token.content || token.attrGet('alt') || token.attrGet('src') || '';
+                if (label) {
+                    html += `<span class="pinyin-special">${md.utils.escapeHtml(label)}</span>`;
+                }
+                break;
+            }
+            case 'link_open':
+                linkHref = token.attrGet('href') || '';
+                break;
+            case 'link_close':
+                if (linkHref) {
+                    html += `<span class="pinyin-special pinyin-link-url"> (${md.utils.escapeHtml(linkHref)})</span>`;
+                }
+                linkHref = null;
+                break;
+            case 'html_inline':
+                break;
+            default:
+                if (Array.isArray(token.children) && token.children.length) {
+                    html += renderPinyinInline(token.children);
+                } else if (typeof token.content === 'string' && token.content) {
+                    html += md.utils.escapeHtml(hanToPinyinText(token.content));
+                }
+                break;
+        }
+    }
+    return html;
+}
+
+/**
+ * 生成消息拼音视图 HTML：
+ * - 所有中文转为无声调拼音，英文/数字/标点保留；
+ * - 行内代码、数学公式、代码块等特殊内容原样保留；
+ * - 跨行代码块仅显示第一行，其余以省略号代替。
+ * @param {string|null|undefined} text - 原始消息 Markdown
+ * @returns {string} HTML（含 .message-pinyin 外层，无内容时返回空字符串）
+ */
+export function renderPinyin(text) {
+    const source = String(text ?? '');
+    if (!source.trim()) return '';
+    let tokens;
+    try {
+        tokens = md.parse(source, {});
+    } catch (err) {
+        console.warn('拼音视图解析失败:', err);
+        const fallback = md.utils.escapeHtml(hanToPinyinText(source));
+        return `<div class="message-pinyin"><div class="message-pinyin-line">${fallback}</div></div>`;
+    }
+
+    const blocks = [];
+    for (const token of tokens) {
+        if (token.type === 'inline') {
+            const content = renderPinyinInline(token.children || []);
+            if (content.trim()) blocks.push(content);
+        } else if (token.type === 'fence' || token.type === 'code_block') {
+            const lines = String(token.content || '').replace(/\r\n?/g, '\n').split('\n');
+            while (lines.length && lines[lines.length - 1] === '') lines.pop();
+            const firstLine = lines[0] || '';
+            const display = lines.length > 1 ? `${firstLine}…` : firstLine;
+            if (display) {
+                blocks.push(`<code class="pinyin-special pinyin-code-block">${md.utils.escapeHtml(display)}</code>`);
+            }
+        } else if (token.type === 'math_block') {
+            const formula = String(token.content || '').trim();
+            if (formula) {
+                blocks.push(`<span class="pinyin-special pinyin-math">${md.utils.escapeHtml(formula)}</span>`);
+            }
+        }
+    }
+    if (!blocks.length) return '';
+    return `<div class="message-pinyin">${blocks.map((block) => `<div class="message-pinyin-line">${block}</div>`).join('')}</div>`;
 }
 
 /**

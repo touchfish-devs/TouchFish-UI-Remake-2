@@ -11,7 +11,7 @@ import {
 import { getNotificationsEnabled, getMessageCacheEnabled } from './prefs.js';
 import {
     renderMarkdown, renderInlineMarkdown, hydrateStickers, initMarkdownInteractions,
-    stickerImageUrl, showMediaPreview,
+    stickerImageUrl, showMediaPreview, renderPinyin,
 } from './markdown.js';
 import {
     formatTime, formatDateTime, dateKey, formatFileSize, avatarHtml, avatarInnerHtml,
@@ -52,6 +52,8 @@ const state = {
     activeNav: null,
     messagesByRoom: new Map(),
     messageIndex: new Map(),
+    /** 已开启拼音显示的消息键集合（roomId:mid） */
+    showPinyin: new Set(),
     historyState: new Map(),
     pendingByClientMid: new Map(),
     unreadRooms: new Map(),
@@ -1795,6 +1797,41 @@ function canPinMessage() {
     return getGroupMetaSync(room.partner_uid).myRole >= 1;
 }
 
+/**
+ * 生成消息拼音显示状态键
+ * @param {Object} msg
+ * @returns {string}
+ */
+function pinyinKeyForMessage(msg) {
+    if (!msg) return '';
+    const roomId = msg.room_id || state.activeRoomId || '';
+    const idPart = msg.mid !== null && msg.mid !== undefined
+        ? `m:${msg.mid}`
+        : `c:${msg.client_mid || ''}`;
+    return `${roomId}:${idPart}`;
+}
+
+/**
+ * 判断消息是否可显示拼音
+ * @param {Object} msg
+ * @returns {boolean}
+ */
+function canShowPinyin(msg) {
+    return Boolean(msg)
+        && !isDeleted(msg)
+        && msg.content_type !== 'file'
+        && String(msg.content || '').trim().length > 0;
+}
+
+/**
+ * 当前消息是否已开启拼音显示
+ * @param {Object} msg
+ * @returns {boolean}
+ */
+function isPinyinShown(msg) {
+    return Boolean(msg) && state.showPinyin.has(pinyinKeyForMessage(msg));
+}
+
 function renderMessageHtml(msg) {
     const own = msg.sender_uid === state.me.uid;
     const deleted = isDeleted(msg);
@@ -1845,7 +1882,10 @@ function renderMessageHtml(msg) {
                 ${fileUrl ? `<button class="tfur-button small" data-action="download-file" data-url="${escapeHtml(fileUrl)}">${escapeHtml(t('chat.download'))}</button>` : ''}
             </div>`;
     } else {
-        bodyHtml = `<div class="message-bubble md-content">${renderMarkdown(msg.content || '')}</div>`;
+        const pinyinHtml = canShowPinyin(msg) && isPinyinShown(msg)
+            ? renderPinyin(msg.content || '')
+            : '';
+        bodyHtml = `<div class="message-bubble md-content">${renderMarkdown(msg.content || '')}${pinyinHtml}</div>`;
     }
 
     let statusHtml = '';
@@ -1948,34 +1988,167 @@ function handleMessageContextMenuKeydown(event) {
     if (event.key === 'Escape') closeMessageContextMenu();
 }
 
+/**
+ * 根据右键的消息行查找对应消息对象
+ * @param {Element} row
+ * @returns {Object|null}
+ */
+function findMessageForRow(row) {
+    if (!row) return null;
+    const midRaw = row.dataset.mid;
+    if (midRaw !== undefined && midRaw !== '') {
+        const midNum = Number(midRaw);
+        if (Number.isFinite(midNum)) {
+            const byIndex = state.messageIndex.get(midNum);
+            if (byIndex) return byIndex;
+        }
+    }
+    const clientMid = row.dataset.clientMid || '';
+    const arr = state.messagesByRoom.get(state.activeRoomId) || [];
+    return arr.find((m) => String(m.mid ?? '') === String(midRaw)
+        || (clientMid && String(m.client_mid || '') === clientMid)) || null;
+}
+
+/**
+ * 把文本写入系统剪贴板
+ * @param {string} text
+ * @returns {Promise<void>}
+ */
+async function copyTextToClipboard(text) {
+    if (!text) return;
+    try {
+        if (window.electronAPI?.clipboardWrite) {
+            await window.electronAPI.clipboardWrite(String(text));
+            return;
+        }
+    } catch (err) {
+        console.warn('写入剪贴板失败:', err);
+    }
+    try {
+        await navigator.clipboard.writeText(String(text));
+    } catch (err) {
+        console.warn('写入剪贴板失败:', err);
+    }
+}
+
+/**
+ * 获取消息行可复制的文本（优先当前选区）
+ * @param {Element} row
+ * @param {Object|null} msg
+ * @param {string} selectedText
+ * @returns {string}
+ */
+function getMessageCopyText(row, msg, selectedText) {
+    if (selectedText) return selectedText;
+    const bubble = row?.querySelector('.message-bubble, .file-card');
+    const rendered = bubble?.innerText?.trim();
+    if (rendered) return rendered;
+    return String(msg?.content || '').trim();
+}
+
+/**
+ * 选中一条消息的全部文本
+ * @param {Element} row
+ */
+function selectMessageRowText(row) {
+    if (!row) return;
+    const target = row.querySelector('.message-bubble, .file-card') || row;
+    try {
+        const range = document.createRange();
+        range.selectNodeContents(target);
+        const selection = window.getSelection();
+        if (!selection) return;
+        selection.removeAllRanges();
+        selection.addRange(range);
+    } catch (err) {
+        console.warn('选中消息文本失败:', err);
+    }
+}
+
+/**
+ * 切换某条消息的拼音显示并局部重渲染
+ * @param {Object|null} msg
+ */
+function toggleMessagePinyin(msg) {
+    if (!msg || !canShowPinyin(msg)) return;
+    const key = pinyinKeyForMessage(msg);
+    if (state.showPinyin.has(key)) state.showPinyin.delete(key);
+    else state.showPinyin.add(key);
+    const container = byId('messages-container');
+    const scrollTop = container ? container.scrollTop : 0;
+    renderMessages();
+    if (container) container.scrollTop = scrollTop;
+}
+
 function showMessageContextMenu(event, row) {
     const availableActions = [...row.querySelectorAll('.message-action-btn')]
         .filter((button) => ['reply', 'forward', 'recall'].includes(button.dataset.action));
-    if (!availableActions.length) return;
+    const msg = findMessageForRow(row);
+    const canPinyin = canShowPinyin(msg);
+    if (!availableActions.length && !canPinyin) return;
     event.preventDefault();
     closeMessageContextMenu();
+
+    const selectedText = (() => {
+        try {
+            const selection = window.getSelection();
+            return selection && !selection.isCollapsed ? selection.toString() : '';
+        } catch {
+            return '';
+        }
+    })();
 
     const menu = document.createElement('div');
     menu.className = 'message-context-menu';
     menu.setAttribute('role', 'menu');
-    availableActions.forEach((actionButton) => {
+    // 避免点击菜单时清除当前文本选区
+    menu.addEventListener('mousedown', (e) => e.preventDefault());
+
+    const addItem = (label, handler, opts = {}) => {
         const item = document.createElement('button');
         item.type = 'button';
         item.setAttribute('role', 'menuitem');
-        item.dataset.action = actionButton.dataset.action;
-        item.textContent = actionButton.textContent.trim();
+        if (opts.action) item.dataset.action = opts.action;
+        item.textContent = label;
+        item.addEventListener('click', (clickEvent) => {
+            clickEvent.stopPropagation();
+            closeMessageContextMenu();
+            handler();
+        });
         menu.appendChild(item);
-    });
-    menu.addEventListener('click', (menuEvent) => {
-        const target = menuEvent.target;
-        if (!(target instanceof Element)) return;
-        const item = target.closest('button[data-action]');
-        if (!item) return;
-        menuEvent.stopPropagation();
-        const actionButton = availableActions.find((button) => button.dataset.action === item.dataset.action);
-        closeMessageContextMenu();
-        if (actionButton?.isConnected) actionButton.click();
-    });
+        return item;
+    };
+    const addSeparator = () => {
+        const sep = document.createElement('div');
+        sep.className = 'message-context-menu-sep';
+        sep.setAttribute('role', 'separator');
+        menu.appendChild(sep);
+    };
+
+    // 基础编辑操作：复制、全选
+    addItem(t('contextMenu.copy'), () => {
+        copyTextToClipboard(getMessageCopyText(row, msg, selectedText));
+    }, { action: 'copy' });
+    addItem(t('contextMenu.selectAll'), () => {
+        selectMessageRowText(row);
+    }, { action: 'select-all' });
+
+    if (availableActions.length) {
+        addSeparator();
+        availableActions.forEach((actionButton) => {
+            addItem(actionButton.textContent.trim(), () => {
+                if (actionButton.isConnected) actionButton.click();
+            }, { action: actionButton.dataset.action });
+        });
+    }
+
+    if (canPinyin) {
+        addSeparator();
+        addItem(t(isPinyinShown(msg) ? 'chat.hidePinyin' : 'chat.showPinyin'), () => {
+            toggleMessagePinyin(msg);
+        }, { action: 'toggle-pinyin' });
+    }
+
     document.body.appendChild(menu);
 
     const bounds = menu.getBoundingClientRect();
@@ -3151,14 +3324,115 @@ function contactMatchesQuery(name, query) {
         || initials.includes(normalizedQuery);
 }
 
+/** 正在加载资料的联系人 uid 集合 */
+const contactProfileLoading = new Set();
+/** 正在加载群简介的 gid 集合 */
+const contactGroupIntroLoading = new Set();
+
+/**
+ * 补全联系人用户资料（用于显示个性签名；chat/list 仅返回用户名）
+ * @param {number|string} uid
+ * @returns {Promise<Object|null>}
+ */
+async function ensureContactUserProfile(uid) {
+    const n = Number(uid);
+    if (!Number.isFinite(n)) return null;
+    const cached = state.users.get(n);
+    if (cached && Object.prototype.hasOwnProperty.call(cached, 'personal_sign')) return cached;
+    if (contactProfileLoading.has(n) || state.failedUsers.has(n)) return cached || null;
+    contactProfileLoading.add(n);
+    try {
+        const data = await apiPublic(`/auth/uid/${n}`);
+        if (data && typeof data === 'object' && data.uid !== undefined && data.uid !== null) {
+            registerUser({ ...data, uid: n });
+            state.failedUsers.delete(n);
+            return state.users.get(n);
+        }
+    } catch (err) {
+        console.warn(`获取用户 ${uid} 资料失败:`, err.message);
+        state.failedUsers.add(n);
+    } finally {
+        contactProfileLoading.delete(n);
+    }
+    return cached || null;
+}
+
+/**
+ * 补全群简介（联系人列表下方显示群简介）
+ * @param {number|string} gid
+ * @returns {Promise<string>}
+ */
+async function ensureContactGroupIntro(gid) {
+    const gidNum = Number(gid);
+    if (!Number.isFinite(gidNum)) return '';
+    let meta = state.groupMeta.get(gidNum);
+    if (meta && meta.loaded && meta.settings
+        && Object.prototype.hasOwnProperty.call(meta.settings, 'introduction')) {
+        return meta.settings.introduction || '';
+    }
+    if (meta?.contactIntroLoaded) return meta.contactIntro || '';
+    if (contactGroupIntroLoading.has(gidNum)) return meta?.contactIntro || '';
+    contactGroupIntroLoading.add(gidNum);
+    try {
+        const data = await apiPublic(`/group/group_info/${gidNum}`);
+        let intro = '';
+        let groupname = '';
+        if (Array.isArray(data)) {
+            groupname = data[2] || '';
+            intro = data[6] || '';
+        } else if (data && typeof data === 'object') {
+            groupname = data.groupname || data.group_name || '';
+            intro = data.introduction || '';
+        }
+        meta = state.groupMeta.get(gidNum);
+        if (!meta) {
+            meta = emptyGroupMeta(gidNum);
+            state.groupMeta.set(gidNum, meta);
+        }
+        meta.contactIntro = String(intro || '');
+        meta.contactIntroLoaded = true;
+        if (!meta.settings || typeof meta.settings !== 'object') meta.settings = {};
+        if (meta.settings.introduction === undefined) {
+            meta.settings.introduction = meta.contactIntro;
+        }
+        if (groupname && !meta.settings.groupname) {
+            meta.settings.groupname = groupname;
+        }
+    } catch (err) {
+        console.warn(`获取群 ${gid} 简介失败:`, err.message);
+        meta = state.groupMeta.get(gidNum);
+        if (!meta) {
+            meta = emptyGroupMeta(gidNum);
+            state.groupMeta.set(gidNum, meta);
+        }
+        meta.contactIntro = meta.contactIntro || '';
+        meta.contactIntroLoaded = true;
+    } finally {
+        contactGroupIntroLoading.delete(gidNum);
+    }
+    return meta?.contactIntro || '';
+}
+
 function renderContactItem(room, { self = false, group = false } = {}) {
     const name = roomDisplayName(room);
-    const pinyinLabel = getContactPinyin(name);
-    const subtitle = self
-        ? t('contacts.selfHint')
-        : pinyinLabel.toLocaleLowerCase() !== name.toLocaleLowerCase()
-            ? pinyinLabel
-            : `UID ${room.partner_uid}`;
+    let subtitle = '';
+    if (self) {
+        const me = state.users.get(Number(state.me.uid));
+        subtitle = me?.personal_sign || t('contacts.selfHint');
+    } else if (group) {
+        const meta = state.groupMeta.get(Number(room.partner_uid));
+        subtitle = meta?.settings?.introduction
+            || meta?.contactIntro
+            || room.introduction
+            || '';
+    } else {
+        const user = state.users.get(Number(room.partner_uid));
+        subtitle = user?.personal_sign
+            || room.personal_sign
+            || room.sign
+            || '';
+    }
+    subtitle = String(subtitle || '').replace(/\s+/g, ' ').trim();
     return `
         <div class="contact-item" data-room-id="${escapeHtml(room.room_id)}">
             ${avatarHtml(name, { uid: room.partner_uid, group, small: true })}
@@ -3191,6 +3465,36 @@ function renderContacts() {
     groupsEl.innerHTML = groups.length
         ? groups.map((room) => renderContactItem(room, { group: true })).join('')
         : `<div class="empty-hint">${escapeHtml(query ? t('contacts.noMatches') : t('chat.noGroup'))}</div>`;
+
+    // 异步补齐个性签名与群简介（仅在联系人面板打开时拉取，避免启动时大量请求）
+    if (state.activeNav === 'nav-contacts') {
+        const pendingTasks = [];
+        const ensureProfile = (uid) => {
+            const n = Number(uid);
+            if (!Number.isFinite(n)) return;
+            const user = state.users.get(n);
+            const hasProfile = user && Object.prototype.hasOwnProperty.call(user, 'personal_sign');
+            if (!hasProfile && !contactProfileLoading.has(n) && !state.failedUsers.has(n)) {
+                pendingTasks.push(ensureContactUserProfile(n));
+            }
+        };
+        ensureProfile(state.me.uid);
+        friends.forEach((room) => ensureProfile(room.partner_uid));
+        groups.forEach((room) => {
+            const gid = Number(room.partner_uid);
+            const meta = state.groupMeta.get(gid);
+            const hasIntro = meta && meta.loaded && meta.settings
+                && Object.prototype.hasOwnProperty.call(meta.settings, 'introduction');
+            if (!hasIntro && !meta?.contactIntroLoaded && !contactGroupIntroLoading.has(gid)) {
+                pendingTasks.push(ensureContactGroupIntro(gid));
+            }
+        });
+        if (pendingTasks.length) {
+            Promise.allSettled(pendingTasks).then(() => {
+                if (state.activeNav === 'nav-contacts') renderContacts();
+            });
+        }
+    }
 }
 
 function renderFriendRequests() {
@@ -4144,6 +4448,7 @@ async function loadForumPosts(fid) {
     } catch (err) {
         console.warn('加载帖子列表失败:', err.message);
         state.forumPosts = [];
+        state.pinnedPid = null;
         renderForumView();
     }
 }
@@ -4207,12 +4512,16 @@ function renderPostsList(container, forum) {
         hydrateStickers(container);
         return;
     }
+    const canPin = canManageForum();
     container.innerHTML = posts.map((p) => {
         const isPinned = state.pinnedPid !== null && Number(p.pid) === state.pinnedPid;
         const author = getUserName(p.author_uid);
         return `
             <div class="post-card" data-pid="${p.pid}">
-                <div class="post-card-title md-inline">${isPinned ? `<span class="post-pin-flag">${escapeHtml(t('forum.pinned'))}</span>` : ''}${renderInlineMarkdown(p.title || t('forum.untitled'))}</div>
+                <div class="post-card-head">
+                    <div class="post-card-title md-inline">${isPinned ? `<span class="post-pin-flag">${escapeHtml(t('forum.pinned'))}</span>` : ''}${renderInlineMarkdown(p.title || t('forum.untitled'))}</div>
+                    ${canPin ? `<button class="tfur-button small post-card-pin-btn" type="button" data-action="toggle-pin-post" data-pid="${escapeHtml(String(p.pid))}">${escapeHtml(isPinned ? t('forum.unpinPost') : t('forum.pinPost'))}</button>` : ''}
+                </div>
                 <div class="post-card-meta"><span class="post-author-chip">${avatarHtml(author, { uid: p.author_uid, small: true })}<span>${escapeHtml(author)}</span></span><span>${escapeHtml(formatTime(p.send_time))}</span>${p.attachments?.length ? `<span>${escapeHtml(t('forum.attachmentCount', { count: p.attachments.length }))}</span>` : ''}</div>
                 <div class="post-card-preview">${escapeHtml(truncateText(p.content || '', 180))}</div>
             </div>`;
@@ -4526,8 +4835,12 @@ async function handleForumContentClick(e) {
                 return;
             }
             if (action === 'toggle-pin-post') {
-                const isPinned = state.pinnedPid !== null && Number(state.pinnedPid) === Number(pid);
-                const res = await apiSecret(isPinned ? '/forum/unpin_post' : '/forum/pin_post', { fid, pid });
+                const targetPid = actionEl.dataset.pid !== undefined
+                    ? Number(actionEl.dataset.pid)
+                    : Number(pid);
+                if (!Number.isFinite(targetPid)) return;
+                const isPinned = state.pinnedPid !== null && Number(state.pinnedPid) === targetPid;
+                const res = await apiSecret(isPinned ? '/forum/unpin_post' : '/forum/pin_post', { fid, pid: targetPid });
                 if (!isTrueValue(res)) throw new Error('API_ERROR');
                 await loadForumPosts(fid);
                 renderForumView();

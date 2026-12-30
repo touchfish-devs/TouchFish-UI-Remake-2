@@ -192,4 +192,17 @@ contextBridge.exposeInMainWorld('electronAPI', {
         ipcRenderer.on('tf-session-expired', listener);
         return () => ipcRenderer.removeListener('tf-session-expired', listener);
     },
+
+    /**
+     * 同步全局右键菜单文案（随当前界面语言变化）
+     * @param {{cut: string, copy: string, paste: string, selectAll: string}} labels
+     */
+    setContextMenuLabels: (labels) => ipcRenderer.send('context-menu-labels', labels),
+
+    /**
+     * 写入系统剪贴板
+     * @param {string} text
+     * @returns {Promise<{success: boolean, error?: string}>}
+     */
+    clipboardWrite: (text) => ipcRenderer.invoke('clipboard-write', text),
 });

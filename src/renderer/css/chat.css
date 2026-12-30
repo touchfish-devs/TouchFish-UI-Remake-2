@@ -801,6 +801,50 @@ button.unshown,
     background: rgba(0, 120, 215, 0.12);
 }
 
+.message-context-menu-sep {
+    height: 1px;
+    margin: 4px 0;
+    background: rgba(0, 0, 0, 0.12);
+}
+
+/* 消息拼音视图 */
+.message-pinyin {
+    margin-top: 8px;
+    padding-top: 7px;
+    border-top: 1px solid rgba(0, 0, 0, 0.18);
+    font-size: 12px;
+    line-height: 1.55;
+    color: rgba(0, 0, 0, 0.6);
+    font-family: 'Segoe UI', 'Microsoft YaHei UI', sans-serif;
+    white-space: pre-wrap;
+    word-break: break-word;
+    user-select: text;
+}
+
+.message-row.own .message-pinyin {
+    border-top-color: rgba(0, 120, 215, 0.28);
+}
+
+.message-pinyin-line {
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.message-pinyin .pinyin-special {
+    font-family: 'Cascadia Mono', 'Fira Code', 'Consolas', monospace;
+    font-size: 0.95em;
+    background: rgba(0, 0, 0, 0.06);
+    padding: 0 3px;
+}
+
+.message-pinyin .pinyin-math {
+    background: rgba(0, 120, 215, 0.08);
+}
+
+.message-pinyin .pinyin-link-url {
+    opacity: 0.75;
+}
+
 /* --- 输入区 --- */
 .input-area {
     position: relative;
@@ -1002,6 +1046,24 @@ button.unshown,
 .post-card {
     cursor: pointer;
     transition: background 0.15s;
+}
+
+.post-card-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.post-card-head .post-card-title {
+    flex: 1;
+    min-width: 0;
+}
+
+.post-card-pin-btn {
+    flex-shrink: 0;
+    padding: 2px 8px;
+    font-size: 11px;
+    min-width: 0;
 }
 
 .post-card:hover {
