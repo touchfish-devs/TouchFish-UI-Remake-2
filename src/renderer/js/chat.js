@@ -64,6 +64,7 @@ const state = {
     notifications: [],
     handledNotifications: new Set(),
     unreadNotifications: 0,
+    selectedNotificationKey: null,
     groupMeta: new Map(),
     forums: [],
     activeForumId: null,
@@ -1116,19 +1117,22 @@ function updateDetailVisibility() {
     const chatMain = document.querySelector('.chat-main');
     const forumMain = document.querySelector('.forum-main');
     const adminMain = byId('admin-main');
+    const notifyMain = byId('notify-main');
     const unselected = byId('detail-background');
     const nav = state.activeNav;
 
     const showAbout = nav === 'nav-info';
     const showForum = nav === 'nav-forums' && state.activeForumId !== null;
-    const showChat = ['nav-chat', 'nav-contacts', 'nav-alert'].includes(nav) && Boolean(state.activeRoomId);
+    const showChat = ['nav-chat', 'nav-contacts'].includes(nav) && Boolean(state.activeRoomId);
     const showAdmin = nav === 'nav-admin' && ['admin', 'root'].includes(state.me.stat);
+    const showNotify = nav === 'nav-alert';
 
     if (aboutMain) aboutMain.classList.toggle('unshown', !showAbout);
     if (forumMain) forumMain.classList.toggle('unshown', !showForum);
     if (chatMain) chatMain.classList.toggle('unshown', !showChat);
     if (adminMain) adminMain.classList.toggle('unshown', !showAdmin);
-    if (unselected) unselected.classList.toggle('unshown', showAbout || showForum || showChat || showAdmin);
+    if (notifyMain) notifyMain.classList.toggle('unshown', !showNotify);
+    if (unselected) unselected.classList.toggle('unshown', showAbout || showForum || showChat || showAdmin || showNotify);
 }
 
 async function setActiveNav(activeId) {
@@ -1242,8 +1246,8 @@ function renderRoomItem(room) {
             ${avatarHtml(name, { uid: room.partner_uid, group: isGroup, small: false })}
             <div class="room-item-body">
                 <div class="room-item-top">
-                    <div class="room-item-name">${escapeHtml(name)}${pinFlag}${muteFlag}</div>
-                    <div class="room-item-time">${escapeHtml(formatTime(room.last_time))}</div>
+                    <div class="room-item-name">${escapeHtml(name)}${muteFlag}</div>
+                    <div class="room-item-time">${escapeHtml(formatTime(room.last_time))}${pinFlag}</div>
                 </div>
                 <div class="room-item-bottom">
                     <div class="room-item-preview md-inline">${renderInlineMarkdown(roomPreviewText(room))}</div>
@@ -3554,6 +3558,15 @@ async function markNotificationRead(notif) {
     }
 }
 
+/**
+ * 根据当前选中键查找通知对象
+ * @returns {Object|null}
+ */
+function selectedNotification() {
+    if (!state.selectedNotificationKey) return null;
+    return state.notifications.find((n) => notificationKey(n) === state.selectedNotificationKey) || null;
+}
+
 async function handleFriendDeal(uid, stat, notif) {
     if (uid === null || uid === undefined) return;
     try {
@@ -3692,37 +3705,86 @@ function notificationActionsHtml(n, meta, senderUid) {
 function renderNotificationHtml(n, index) {
     const info = n.info || {};
     const unread = !n.read_at;
-    const meta = info.meta && typeof info.meta === 'object' ? info.meta : {};
     const senderUid = parseUid(info.sender);
-    const actions = notificationActionsHtml(n, meta, senderUid);
+    const key = notificationKey(n);
+    const selected = key === state.selectedNotificationKey;
+    const preview = String(info.content || '').replace(/\s+/g, ' ').trim();
     const avatarHtmlPart = senderUid !== null
         ? `<div class="notify-avatar">${avatarHtml(getUserName(senderUid), { uid: senderUid, small: true })}</div>`
         : '';
     return `
-        <div class="notify-item${unread ? ' unread' : ''}" data-notify-pos="${index}">
+        <div class="notify-item${unread ? ' unread' : ''}${selected ? ' active' : ''}" data-notify-pos="${index}" data-notify-key="${escapeHtml(key)}">
             <div class="notify-row">
                 ${avatarHtmlPart}
                 <div class="notify-main">
                     <div class="notify-title">${unread ? '<span class="notify-dot"></span>' : ''}${escapeHtml(info.title || info.event || t('chat.notifications'))}</div>
-                    <div class="notify-content md-inline">${renderInlineMarkdown(info.content || '')}</div>
+                    <div class="notify-preview">${escapeHtml(preview)}</div>
                     <div class="notify-meta"><span>${escapeHtml(info.event || '')}</span><span>${escapeHtml(formatTime(n.time_stamp))}</span></div>
-                    ${actions}
                 </div>
             </div>
         </div>`;
 }
 
+/**
+ * 渲染右侧通知详情面板（含快捷操作按钮）
+ */
+function renderNotificationDetail() {
+    const el = byId('notify-detail');
+    if (!el) return;
+    const n = selectedNotification();
+    if (!n) {
+        el.innerHTML = `<div class="empty-hint notify-detail-empty">${escapeHtml(t('notify.selectHint'))}</div>`;
+        return;
+    }
+    const info = n.info || {};
+    const meta = info.meta && typeof info.meta === 'object' ? info.meta : {};
+    const senderUid = parseUid(info.sender);
+    const senderName = senderUid !== null ? getUserName(senderUid) : '';
+    const actions = notificationActionsHtml(n, meta, senderUid);
+    const avatarHtmlPart = senderUid !== null
+        ? `<div class="notify-detail-avatar">${avatarHtml(senderName, { uid: senderUid })}</div>`
+        : '';
+    const contentHtml = info.content
+        ? renderMarkdown(String(info.content))
+        : `<div class="muted-text">-</div>`;
+    el.innerHTML = `
+        <div class="notify-detail-card">
+            <div class="notify-detail-head">
+                ${avatarHtmlPart}
+                <div class="notify-detail-heading">
+                    <div class="notify-detail-title">${escapeHtml(info.title || info.event || t('chat.notifications'))}</div>
+                    <div class="notify-detail-meta">
+                        ${senderUid !== null ? `<span>${escapeHtml(t('notify.sender'))}: ${escapeHtml(senderName)}</span>` : ''}
+                        <span>${escapeHtml(info.event || '')}</span>
+                        <span>${escapeHtml(formatDateTime(n.time_stamp) || formatTime(n.time_stamp))}</span>
+                    </div>
+                </div>
+            </div>
+            <div class="notify-detail-content md-content">${contentHtml}</div>
+            ${actions ? `<div class="notify-detail-actions">${actions}</div>` : ''}
+        </div>`;
+    hydrateStickers(el);
+    hydrateIcons(el);
+}
+
 function renderNotifications() {
     const el = byId('alert-list');
     if (!el) return;
+    if (state.selectedNotificationKey
+        && !state.notifications.some((n) => notificationKey(n) === state.selectedNotificationKey)) {
+        state.selectedNotificationKey = null;
+    }
     if (!state.notifications.length) {
+        state.selectedNotificationKey = null;
         el.innerHTML = `<div class="empty-hint">${escapeHtml(t('chat.noNotifications'))}</div>`;
+        renderNotificationDetail();
         updateBadges();
         return;
     }
     el.innerHTML = state.notifications.map((n, i) => renderNotificationHtml(n, i)).join('');
     hydrateStickers(el);
     hydrateIcons(el);
+    renderNotificationDetail();
     // 预取发送者名称
     const missing = [...new Set(state.notifications
         .map((n) => parseUid(n.info?.sender))
@@ -3811,6 +3873,7 @@ async function clearAllNotifications() {
         if (!isTrueValue(res)) throw new Error('API_ERROR');
         state.notifications = [];
         state.unreadNotifications = 0;
+        state.selectedNotificationKey = null;
         updateBadges();
         renderNotifications();
         renderFriendRequests();
@@ -5120,6 +5183,7 @@ function wireEvents() {
                 renderFriendRequests();
             } else if (item.id === 'nav-alert') {
                 renderNotifications();
+                renderNotificationDetail();
             } else if (item.id === 'nav-forums') {
                 renderForumsSidebar();
                 if (state.activeForumId !== null) {
@@ -5200,18 +5264,25 @@ function wireEvents() {
     const alertList = byId('alert-list');
     if (alertList) {
         alertList.addEventListener('click', async (e) => {
-            const actionEl = e.target.closest('[data-action]');
             const itemEl = e.target.closest('.notify-item');
-            const pos = itemEl ? Number(itemEl.dataset.notifyPos) : -1;
+            if (!itemEl) return;
+            const pos = Number(itemEl.dataset.notifyPos);
             const notif = Number.isInteger(pos) && state.notifications[pos] ? state.notifications[pos] : null;
-            if (actionEl) {
-                const actionPos = actionEl.dataset.notifyPos !== undefined ? Number(actionEl.dataset.notifyPos) : pos;
-                const actionNotif = Number.isInteger(actionPos) && state.notifications[actionPos]
-                    ? state.notifications[actionPos] : notif;
-                await handleNotificationAction(actionEl.dataset, actionNotif);
-                return;
-            }
-            if (notif) await markNotificationRead(notif);
+            if (!notif) return;
+            state.selectedNotificationKey = notificationKey(notif);
+            renderNotifications();
+            if (!notif.read_at) await markNotificationRead(notif);
+        });
+    }
+    const notifyDetail = byId('notify-detail');
+    if (notifyDetail) {
+        notifyDetail.addEventListener('click', async (e) => {
+            const actionEl = e.target.closest('[data-action]');
+            if (!actionEl) return;
+            const actionPos = Number(actionEl.dataset.notifyPos);
+            const actionNotif = Number.isInteger(actionPos) && state.notifications[actionPos]
+                ? state.notifications[actionPos] : selectedNotification();
+            await handleNotificationAction(actionEl.dataset, actionNotif);
         });
     }
     bindClick('btn-mark-all-read', markAllNotificationsRead);

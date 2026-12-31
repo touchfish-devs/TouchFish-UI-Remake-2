@@ -526,5 +526,17 @@
     "settings.notifyTest": "发送测试通知",
     "settings.notifyTestTitle": "TouchFish UI Remake 2",
     "settings.notifyTestBody": "这是一条测试通知，说明桌面通知工作正常。",
-    "settings.notifyUnsupported": "当前系统不支持桌面通知或通知发送失败"
+    "settings.notifyUnsupported": "当前系统不支持桌面通知或通知发送失败",
+    "notify.detailTitle": "通知详情",
+    "notify.selectHint": "请选择左侧的通知查看详细信息。",
+    "notify.sender": "发送者",
+    "settings.tab.personal": "个人信息",
+    "settings.editProfileSection": "修改个人信息",
+    "settings.changeOwnPasswordSection": "修改本人密码",
+    "settings.clearCacheSection": "清除缓存",
+    "settings.clearCacheHint": "清除本地聊天消息缓存与网页缓存，不会影响登录状态和设置。",
+    "settings.clearCache": "清除缓存",
+    "settings.clearCacheConfirm": "确定清除本地缓存吗？",
+    "settings.clearCacheDone": "缓存已清除",
+    "settings.cacheUsage": "当前缓存：{rooms} 个会话，约 {size}"
 }

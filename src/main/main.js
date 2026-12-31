@@ -418,6 +418,18 @@ ipcMain.handle('session-clear', async () => {
     }
 });
 
+/** 清除 Electron 网页缓存（不影响登录状态与本地设置） */
+ipcMain.handle('clear-cache', async () => {
+    try {
+        const ses = session.defaultSession;
+        await ses.clearCache();
+        await ses.clearStorageData({ storages: ['cachestorage', 'shadercache'] });
+        return { success: true };
+    } catch (error) {
+        return { success: false, error: error.message };
+    }
+});
+
 /** 校验当前登录状态（本地过期检查 + 服务端探测） */
 ipcMain.handle('session-verify', async () => {
     try {

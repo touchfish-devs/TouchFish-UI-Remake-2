@@ -417,12 +417,32 @@ input[type="range"]::-moz-range-thumb {
 
 .tfur-dialog {
     width: 400px;
+    max-width: calc(100vw - 32px);
     background: white;
     /* 或者使用 var(--bg-acrylic) */
     border: 1px solid var(--tfur-border);
     padding: 24px;
     box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
     animation: scaleUp 0.15s ease-out;
+}
+
+.tfur-dialog-aalert {
+    width: 640px;
+    max-width: calc(100vw - 32px);
+}
+
+.tfur-dialog-aalert .tfur-dialog-content-link {
+    word-break: break-all;
+    white-space: normal;
+}
+
+.tfur-dialog-aalert .tfur-dialog-buttons {
+    flex-wrap: wrap;
+}
+
+.tfur-dialog-aalert .tfur-dialog-btn {
+    min-width: 0;
+    padding: 4px 18px;
 }
 
 .tfur-dialog-title {
@@ -452,6 +472,7 @@ input[type="range"]::-moz-range-thumb {
     display: flex;
     gap: 8px;
     justify-content: flex-end;
+    flex-wrap: wrap;
 }
 
 .tfur-dialog-btn {

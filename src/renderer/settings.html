@@ -562,23 +562,32 @@
 
         <div class="settings-tabs" id="settings-tabs">
             <div class="settings-nav-group">
-                <button class="settings-tab active icon-text-btn" type="button" data-settings-tab="general">
+                <button class="settings-tab active icon-text-btn" type="button" data-settings-tab="personal">
+                    <span class="btn-icon" data-icon="person" data-icon-size="16"></span>
+                    <span data-i18n="settings.tab.personal">个人信息</span>
+                </button>
+                <div class="settings-subnav" data-settings-subnav="personal">
+                    <button class="settings-subnav-item active" type="button" data-settings-section="account" data-i18n="settings.accountSection">账户信息</button>
+                    <button class="settings-subnav-item" type="button" data-settings-section="profile" data-i18n="settings.editProfileSection">修改个人信息</button>
+                    <button class="settings-subnav-item" type="button" data-settings-section="password" data-i18n="settings.changeOwnPasswordSection">修改本人密码</button>
+                    <button class="settings-subnav-item" type="button" data-settings-section="cache" data-i18n="settings.clearCacheSection">清除缓存</button>
+                </div>
+            </div>
+            <div class="settings-nav-group">
+                <button class="settings-tab icon-text-btn" type="button" data-settings-tab="general">
                     <span class="btn-icon" data-icon="settings" data-icon-size="16"></span>
                     <span data-i18n="settings.tab.general">常规</span>
                 </button>
-                <div class="settings-subnav" id="settings-general-subnav">
-                    <button class="settings-subnav-item active" type="button" data-general-section="account" data-i18n="settings.accountSection">账户信息</button>
-                    <button class="settings-subnav-item" type="button" data-general-section="appearance" data-i18n="settings.appearance">外观与语言</button>
-                    <button class="settings-subnav-item" type="button" data-general-section="profile" data-i18n="settings.profileSection">个人资料</button>
-                    <button class="settings-subnav-item" type="button" data-general-section="password" data-i18n="settings.passwordSection">修改密码</button>
-                    <button class="settings-subnav-item" type="button" data-general-section="notifications" data-i18n="settings.notificationsSection">桌面通知</button>
+                <div class="settings-subnav unshown" data-settings-subnav="general">
+                    <button class="settings-subnav-item active" type="button" data-settings-section="appearance" data-i18n="settings.appearance">外观与语言</button>
+                    <button class="settings-subnav-item" type="button" data-settings-section="notifications" data-i18n="settings.notificationsSection">桌面通知</button>
                 </div>
             </div>
         </div>
 
         <div class="settings-body">
-            <div id="settings-panel-general" class="settings-panel">
-                <section class="settings-section-panel active" data-general-panel="account">
+            <div id="settings-panel-personal" class="settings-panel">
+                <section class="settings-section-panel active" data-settings-panel="account">
                     <div class="settings-section">
                         <div class="section-heading" data-i18n="settings.accountSection">账户信息</div>
                         <div class="settings-info" id="settings-info"></div>
@@ -591,45 +600,9 @@
                     </div>
                 </section>
 
-                <section class="settings-section-panel" data-general-panel="appearance">
+                <section class="settings-section-panel" data-settings-panel="profile">
                     <div class="settings-section">
-                        <div class="section-heading" data-i18n="settings.appearance">外观与语言</div>
-                        <div class="settings-grid">
-                        <div class="form-field">
-                            <label data-i18n="settings.language">语言</label>
-                            <select id="settings-language" class="tfur-input"></select>
-                        </div>
-                        <div class="form-field">
-                            <label data-i18n="settings.fontPreset">字体预设</label>
-                            <select id="settings-font-preset" class="tfur-input"></select>
-                        </div>
-                        <div class="form-field">
-                            <label data-i18n="settings.fontSize">字体大小</label>
-                            <div class="font-size-row">
-                                <input id="settings-font-size" type="range" min="12" max="24" step="1">
-                                <span id="settings-font-size-value">14px</span>
-                            </div>
-                        </div>
-                        <div class="form-field">
-                            <label data-i18n="settings.fontCustom">自定义字体（留空使用预设）</label>
-                            <input id="settings-font-custom" class="tfur-input" type="text" autocomplete="off">
-                        </div>
-                        <div class="form-field form-field-wide">
-                            <div class="font-preview" id="font-preview"></div>
-                        </div>
-                        </div>
-                        <div class="admin-form-actions">
-                            <button class="tfur-button small icon-text-btn" id="settings-font-reset-btn" type="button">
-                                <span class="btn-icon" data-icon="arrow_clockwise" data-icon-size="16"></span>
-                                <span data-i18n="settings.fontReset">恢复默认字体</span>
-                            </button>
-                        </div>
-                    </div>
-                </section>
-
-                <section class="settings-section-panel" data-general-panel="profile">
-                    <div class="settings-section">
-                        <div class="section-heading" data-i18n="settings.profileSection">个人资料</div>
+                        <div class="section-heading" data-i18n="settings.editProfileSection">修改个人信息</div>
                         <div class="profile-edit-top">
                         <div id="settings-profile-avatar"></div>
                         <button class="tfur-button small icon-text-btn" id="settings-avatar-btn" type="button">
@@ -666,9 +639,9 @@
                     </div>
                 </section>
 
-                <section class="settings-section-panel" data-general-panel="password">
+                <section class="settings-section-panel" data-settings-panel="password">
                     <div class="settings-section">
-                        <div class="section-heading" data-i18n="settings.passwordSection">修改密码</div>
+                        <div class="section-heading" data-i18n="settings.changeOwnPasswordSection">修改本人密码</div>
                         <div class="settings-grid">
                         <div class="form-field">
                             <label data-i18n="settings.newPassword">新密码</label>
@@ -689,7 +662,65 @@
                     </div>
                 </section>
 
-                <section class="settings-section-panel" data-general-panel="notifications">
+                <section class="settings-section-panel" data-settings-panel="cache">
+                    <div class="settings-section">
+                        <div class="section-heading" data-i18n="settings.clearCacheSection">清除缓存</div>
+                        <div class="muted-text" data-i18n="settings.clearCacheHint">清除本地聊天消息缓存与网页缓存，不会影响登录状态和设置。</div>
+                        <label class="form-checkbox notifications-toggle">
+                            <input type="checkbox" id="settings-message-cache-toggle">
+                            <span data-i18n="settings.messageCacheEnabled">缓存聊天消息</span>
+                        </label>
+                        <div class="muted-text" data-i18n="settings.messageCacheHint">开启后，聊天消息会保存在本机；重新打开会话时会先显示缓存，再同步新消息。</div>
+                        <div class="muted-text" id="settings-cache-info"></div>
+                        <div class="form-error" id="settings-cache-msg"></div>
+                        <div class="admin-form-actions">
+                            <button class="tfur-button small icon-text-btn" id="settings-clear-cache-btn" type="button">
+                                <span class="btn-icon" data-icon="delete" data-icon-size="16"></span>
+                                <span data-i18n="settings.clearCache">清除缓存</span>
+                            </button>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <div id="settings-panel-general" class="settings-panel unshown">
+                <section class="settings-section-panel active" data-settings-panel="appearance">
+                    <div class="settings-section">
+                        <div class="section-heading" data-i18n="settings.appearance">外观与语言</div>
+                        <div class="settings-grid">
+                        <div class="form-field">
+                            <label data-i18n="settings.language">语言</label>
+                            <select id="settings-language" class="tfur-input"></select>
+                        </div>
+                        <div class="form-field">
+                            <label data-i18n="settings.fontPreset">字体预设</label>
+                            <select id="settings-font-preset" class="tfur-input"></select>
+                        </div>
+                        <div class="form-field">
+                            <label data-i18n="settings.fontSize">字体大小</label>
+                            <div class="font-size-row">
+                                <input id="settings-font-size" type="range" min="12" max="24" step="1">
+                                <span id="settings-font-size-value">14px</span>
+                            </div>
+                        </div>
+                        <div class="form-field">
+                            <label data-i18n="settings.fontCustom">自定义字体（留空使用预设）</label>
+                            <input id="settings-font-custom" class="tfur-input" type="text" autocomplete="off">
+                        </div>
+                        <div class="form-field form-field-wide">
+                            <div class="font-preview" id="font-preview"></div>
+                        </div>
+                        </div>
+                        <div class="admin-form-actions">
+                            <button class="tfur-button small icon-text-btn" id="settings-font-reset-btn" type="button">
+                                <span class="btn-icon" data-icon="arrow_clockwise" data-icon-size="16"></span>
+                                <span data-i18n="settings.fontReset">恢复默认字体</span>
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="settings-section-panel" data-settings-panel="notifications">
                     <div class="settings-section">
                         <div class="section-heading" data-i18n="settings.notificationsSection">桌面通知</div>
                         <label class="form-checkbox notifications-toggle">
@@ -697,11 +728,6 @@
                             <span data-i18n="settings.notificationsEnabled">启用桌面通知</span>
                         </label>
                         <div class="muted-text" data-i18n="settings.notificationsHint">开启后，收到新消息或新通知时会通过系统桌面通知提醒。</div>
-                        <label class="form-checkbox notifications-toggle">
-                            <input type="checkbox" id="settings-message-cache-toggle">
-                            <span data-i18n="settings.messageCacheEnabled">缓存聊天消息</span>
-                        </label>
-                        <div class="muted-text" data-i18n="settings.messageCacheHint">开启后，聊天消息会保存在本机；重新打开会话时会先显示缓存，再同步新消息。</div>
                         <div class="admin-form-actions">
                             <button class="tfur-button small icon-text-btn" id="settings-notify-test-btn" type="button">
                                 <span class="btn-icon" data-icon="alert" data-icon-size="16"></span>

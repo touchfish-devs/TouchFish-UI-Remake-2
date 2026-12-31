@@ -17,8 +17,8 @@ const settingsState = {
     session: null,
     profile: null,
     stat: 'user',
-    activeTab: 'general',
-    activeGeneralSection: 'account',
+    activeTab: 'personal',
+    activeSections: { personal: 'account', general: 'appearance' },
     adminUsers: [],
     adminPagination: null,
     adminPage: 1,
@@ -197,6 +197,83 @@ function renderGeneralSettings() {
 
     // 个人资料
     renderGeneralProfileFields();
+    renderCacheInfo();
+}
+
+/**
+ * 统计本地聊天消息缓存占用的会话数量与字符数
+ * @returns {{rooms: number, bytes: number}}
+ */
+function getMessageCacheStats() {
+    let rooms = 0;
+    let bytes = 0;
+    try {
+        for (let i = 0; i < localStorage.length; i += 1) {
+            const key = localStorage.key(i);
+            if (!key) continue;
+            if (key.startsWith('TFUR_room_msgs_v1:') || key.startsWith('TFUR_self_msgs_v1:')) {
+                rooms += 1;
+                bytes += (localStorage.getItem(key) || '').length;
+            }
+        }
+    } catch { /* ignore */ }
+    return { rooms, bytes };
+}
+
+/**
+ * 格式化缓存大小文本
+ * @param {number} bytes
+ * @returns {string}
+ */
+function formatCacheSize(bytes) {
+    const n = Number(bytes) || 0;
+    if (n < 1024) return `${n} B`;
+    if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+    return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+/**
+ * 更新缓存占用信息
+ */
+function renderCacheInfo() {
+    const el = byId('settings-cache-info');
+    if (!el) return;
+    const stats = getMessageCacheStats();
+    el.textContent = t('settings.cacheUsage', {
+        rooms: stats.rooms,
+        size: formatCacheSize(stats.bytes),
+    });
+}
+
+/**
+ * 清除本地聊天消息缓存与 Electron 网页缓存（不影响登录状态和设置）
+ */
+async function clearAppCache() {
+    const ok = await UI.confirm(t('settings.clearCacheSection'), t('settings.clearCacheConfirm'));
+    if (!ok) return;
+    setMessage('settings-cache-msg', '');
+    try {
+        const keys = [];
+        try {
+            for (let i = 0; i < localStorage.length; i += 1) {
+                const key = localStorage.key(i);
+                if (key && (key.startsWith('TFUR_room_msgs_v1:') || key.startsWith('TFUR_self_msgs_v1:'))) {
+                    keys.push(key);
+                }
+            }
+            keys.forEach((key) => localStorage.removeItem(key));
+        } catch (err) {
+            console.warn('清除本地消息缓存失败:', err);
+        }
+        if (window.electronAPI?.clearAppCache) {
+            const res = await window.electronAPI.clearAppCache();
+            if (!res || !res.success) throw new Error(res?.error || 'CACHE_CLEAR_FAILED');
+        }
+        renderCacheInfo();
+        setMessage('settings-cache-msg', t('settings.clearCacheDone'), true);
+    } catch (err) {
+        setMessage('settings-cache-msg', describeError(err));
+    }
 }
 
 async function reloadSettingsProfile() {
@@ -367,6 +444,8 @@ function bindGeneralSettingsEvents() {
     if (profileSaveBtn) profileSaveBtn.addEventListener('click', saveProfileChanges);
     const passwordSaveBtn = byId('password-save-btn');
     if (passwordSaveBtn) passwordSaveBtn.addEventListener('click', changeOwnPassword);
+    const clearCacheBtn = byId('settings-clear-cache-btn');
+    if (clearCacheBtn) clearCacheBtn.addEventListener('click', clearAppCache);
 }
 
 function updateTabVisibility() {
@@ -378,42 +457,56 @@ function updateTabVisibility() {
     if (rootTab) rootTab.classList.toggle('unshown', !isRoot);
     const card = byId('settings-card');
     if (card) card.classList.toggle('wide', isAdmin || isRoot);
-    if (settingsState.activeTab === 'admin' && !isAdmin) settingsState.activeTab = 'general';
-    if (settingsState.activeTab === 'root' && !isRoot) settingsState.activeTab = 'general';
+    if (settingsState.activeTab === 'admin' && !isAdmin) settingsState.activeTab = 'personal';
+    if (settingsState.activeTab === 'root' && !isRoot) settingsState.activeTab = 'personal';
 }
 
 function setSettingsTab(tab) {
     if (tab === 'admin' && !['admin', 'root'].includes(settingsState.stat)) return;
     if (tab === 'root' && settingsState.stat !== 'root') return;
+    if (!byId(`settings-panel-${tab}`)) return;
     settingsState.activeTab = tab;
     document.querySelectorAll('.settings-tab').forEach((btn) => {
         btn.classList.toggle('active', btn.dataset.settingsTab === tab);
     });
-    ['general', 'admin', 'root'].forEach((name) => {
+    ['personal', 'general', 'admin', 'root'].forEach((name) => {
         const panel = byId(`settings-panel-${name}`);
         if (panel) panel.classList.toggle('unshown', name !== tab);
+    });
+    document.querySelectorAll('[data-settings-subnav]').forEach((nav) => {
+        nav.classList.toggle('unshown', nav.dataset.settingsSubnav !== tab);
     });
     renderActiveTab();
 }
 
-function setGeneralSection(section) {
-    const panel = document.querySelector(`[data-general-panel="${section}"]`);
+/**
+ * 切换指定设置页内的子分区
+ * @param {string} tab - 所属顶层标签页
+ * @param {string} section - 子分区标识
+ */
+function setSettingsSection(tab, section) {
+    const rootPanel = byId(`settings-panel-${tab}`);
+    if (!rootPanel) return;
+    const panel = rootPanel.querySelector(`[data-settings-panel="${section}"]`);
     if (!panel) return;
-    settingsState.activeGeneralSection = section;
-    document.querySelectorAll('[data-general-panel]').forEach((item) => {
+    settingsState.activeSections[tab] = section;
+    rootPanel.querySelectorAll('[data-settings-panel]').forEach((item) => {
         item.classList.toggle('active', item === panel);
     });
-    document.querySelectorAll('[data-general-section]').forEach((item) => {
-        item.classList.toggle('active', item.dataset.generalSection === section);
-    });
+    const subnav = document.querySelector(`[data-settings-subnav="${tab}"]`);
+    if (subnav) {
+        subnav.querySelectorAll('[data-settings-section]').forEach((item) => {
+            item.classList.toggle('active', item.dataset.settingsSection === section);
+        });
+    }
 }
 
 function renderActiveTab() {
     const tab = settingsState.activeTab;
-    if (tab === 'general') {
+    if (tab === 'personal' || tab === 'general') {
         renderSettingsInfo(settingsState.session);
         renderGeneralSettings();
-        setGeneralSection(settingsState.activeGeneralSection);
+        setSettingsSection(tab, settingsState.activeSections[tab]);
     } else if (tab === 'admin') {
         if (!settingsState.adminLoaded) loadAdminUsers(settingsState.adminPage);
         else renderAdminUsers();
@@ -781,9 +874,11 @@ export async function initSettings() {
         tabs.addEventListener('click', (e) => {
             const target = e.target;
             if (!(target instanceof Element)) return;
-            const sectionBtn = target.closest('[data-general-section]');
+            const sectionBtn = target.closest('[data-settings-section]');
             if (sectionBtn) {
-                setGeneralSection(sectionBtn.dataset.generalSection);
+                const subnav = sectionBtn.closest('[data-settings-subnav]');
+                const tab = subnav?.dataset.settingsSubnav || settingsState.activeTab;
+                setSettingsSection(tab, sectionBtn.dataset.settingsSection);
                 return;
             }
             const tabBtn = target.closest('.settings-tab');
@@ -847,7 +942,14 @@ export async function initSettings() {
     updateTabVisibility();
     renderSettingsInfo(session);
     const requestedTab = new URLSearchParams(location.search).get('tab');
-    setSettingsTab(['general', 'admin', 'root'].includes(requestedTab) ? requestedTab : 'general');
+    const isAdminPage = document.body?.dataset?.page === 'admin';
+    const fallbackTab = isAdminPage ? 'admin' : 'personal';
+    const allowedTabs = ['personal', 'general', 'admin', 'root'];
+    let initialTab = allowedTabs.includes(requestedTab) ? requestedTab : fallbackTab;
+    if (!byId(`settings-panel-${initialTab}`)) initialTab = fallbackTab;
+    if (initialTab === 'admin' && !['admin', 'root'].includes(settingsState.stat)) initialTab = 'personal';
+    if (initialTab === 'root' && settingsState.stat !== 'root') initialTab = 'personal';
+    setSettingsTab(initialTab);
     await hydrateIcons(document);
 
     if (!settingsState.localeBound) {
@@ -856,8 +958,9 @@ export async function initSettings() {
             if (!byId('settings-card')) return;
             renderSettingsInfo(settingsState.session);
             updateTabVisibility();
-            if (settingsState.activeTab === 'general') {
+            if (settingsState.activeTab === 'personal' || settingsState.activeTab === 'general') {
                 renderGeneralSettings();
+                setSettingsSection(settingsState.activeTab, settingsState.activeSections[settingsState.activeTab]);
             } else if (settingsState.activeTab === 'admin') {
                 renderAdminUsers();
             } else if (settingsState.activeTab === 'root') {

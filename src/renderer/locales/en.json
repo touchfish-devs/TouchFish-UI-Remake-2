@@ -526,5 +526,17 @@
     "settings.notifyTest": "Send Test Notification",
     "settings.notifyTestTitle": "TouchFish UI Remake 2",
     "settings.notifyTestBody": "This is a test notification. Desktop notifications are working.",
-    "settings.notifyUnsupported": "Desktop notifications are not supported or failed to send"
+    "settings.notifyUnsupported": "Desktop notifications are not supported or failed to send",
+    "notify.detailTitle": "Notification Details",
+    "notify.selectHint": "Select a notification on the left to view details.",
+    "notify.sender": "From",
+    "settings.tab.personal": "Personal Info",
+    "settings.editProfileSection": "Edit Profile",
+    "settings.changeOwnPasswordSection": "Change Password",
+    "settings.clearCacheSection": "Clear Cache",
+    "settings.clearCacheHint": "Clears local chat message cache and web cache. Sign-in status and settings are not affected.",
+    "settings.clearCache": "Clear Cache",
+    "settings.clearCacheConfirm": "Clear local cache?",
+    "settings.clearCacheDone": "Cache cleared",
+    "settings.cacheUsage": "Cached: {rooms} conversation(s), about {size}"
 }

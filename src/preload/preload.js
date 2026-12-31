@@ -67,6 +67,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
     sessionVerify: () => ipcRenderer.invoke('session-verify'),
 
     /**
+     * 清除 Electron 网页缓存（不影响登录状态与本地设置）
+     * @returns {Promise<{success: boolean, error?: string}>}
+     */
+    clearAppCache: () => ipcRenderer.invoke('clear-cache'),
+
+    /**
      * 调用 TFV5 secret 类型 API（主进程完成 RSA+AES 加解密）
      * @param {string} endpoint - API 路径（以 / 开头）
      * @param {Object} [body] - 请求体业务字段

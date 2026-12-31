@@ -154,7 +154,7 @@ export const UI = {
             const overlay = document.createElement('div');
             overlay.className = 'tfur-dialog-overlay';
             overlay.innerHTML = `
-                <div class="tfur-dialog">
+                <div class="tfur-dialog tfur-dialog-aalert">
                     <div class="tfur-dialog-title">${t('ui.openLinkTitle')}</div>
                     <div class="tfur-dialog-content-link" style="margin: 10px 0; padding: 10px;">${safeUri}</div>
                     <div class="tfur-dialog-buttons">
